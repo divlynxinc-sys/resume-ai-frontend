@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import { authService, profileService } from "@/services";
@@ -18,6 +19,7 @@ interface AuthContextValue {
   googleLogin: (credential: string, turnstileToken: string) => Promise<{ is_new_user: boolean }>;
   logout: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
+  clearLocalSession: () => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -26,13 +28,23 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const localSessionVersion = useRef(0);
+
+  const clearLocalSession = useCallback(() => {
+    localSessionVersion.current += 1;
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    sessionStorage.removeItem("polar-reconciled");
+    setUser(null);
+  }, []);
 
   const refreshUser = useCallback(async () => {
+    const version = localSessionVersion.current;
     try {
       const profile = await profileService.getMe();
-      setUser(profile);
+      if (version === localSessionVersion.current) setUser(profile);
     } catch {
-      setUser(null);
+      if (version === localSessionVersion.current) setUser(null);
     }
   }, []);
 
@@ -84,15 +96,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore – still clear local state
     }
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
+    clearLocalSession();
     sessionStorage.clear();
-    setUser(null);
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isAuthenticated: !!user, login, signup, googleLogin, logout, refreshUser, completeOnboarding }}
+      value={{ user, isLoading, isAuthenticated: !!user, login, signup, googleLogin, logout, clearLocalSession, refreshUser, completeOnboarding }}
     >
       {children}
     </AuthContext.Provider>
