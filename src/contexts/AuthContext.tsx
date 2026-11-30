@@ -27,26 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Temporary dev bypass — remove once DB integration is live
-  const DEV_BYPASS_TOKEN = "dev-bypass-token";
-  const DEV_USER: UserProfile = {
-    id: "dev-admin",
-    name: "Admin",
-    email: "admin@divlynx.com",
-    role: "admin",
-    phone: null,
-    location: null,
-    linkedin_url: null,
-    portfolio_url: null,
-    credits_remaining: 999,
-    onboarding_completed: true,
-  };
-
   const refreshUser = useCallback(async () => {
-    if (localStorage.getItem("accessToken") === DEV_BYPASS_TOKEN) {
-      setUser(DEV_USER);
-      return;
-    }
     try {
       const profile = await profileService.getMe();
       setUser(profile);

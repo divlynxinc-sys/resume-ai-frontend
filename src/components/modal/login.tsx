@@ -70,7 +70,7 @@ export default function LoginScreen() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileKey, setTurnstileKey] = useState(0);
 
-  const { login, googleLogin, refreshUser } = useAuth();
+  const { login, googleLogin } = useAuth();
   const [searchParams] = useSearchParams();
   const nextPath = getSafeRedirectPath(searchParams.get("next"), "");
 
@@ -132,13 +132,6 @@ export default function LoginScreen() {
     setStatus("email");
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      // Temporary dev bypass — remove once DB integration is live
-      if (normalizedEmail === "admin@divlynx.com" && password === "Pass@123") {
-        localStorage.setItem("accessToken", "dev-bypass-token");
-        localStorage.setItem("refreshToken", "dev-bypass-refresh");
-        await refreshUser();
-        return;
-      }
       await login(normalizedEmail, password, turnstileToken);
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Login failed."));

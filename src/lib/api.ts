@@ -120,11 +120,6 @@ async function attemptRefresh(): Promise<string | null> {
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  // Dev bypass — no network calls while DB integration is pending
-  if (localStorage.getItem("accessToken") === "dev-bypass-token") {
-    throw new Error("DEV_BYPASS: backend not connected");
-  }
-
   const isFormData = options.body instanceof FormData;
 
   const headers: Record<string, string> = {
@@ -256,10 +251,6 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
  * parsing JSON. On error it parses the JSON `detail` so the UI can show why.
  */
 export async function apiRequestBlob(path: string, body: unknown, options: RequestInit = {}): Promise<Blob> {
-  if (localStorage.getItem("accessToken") === "dev-bypass-token") {
-    throw new Error("DEV_BYPASS: backend not connected");
-  }
-
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
