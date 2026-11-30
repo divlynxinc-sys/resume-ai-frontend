@@ -12,6 +12,7 @@ import { settingsService } from "@/services/settings";
 import { pricingService } from "@/services";
 import { useAuth } from "@/contexts/AuthContext";
 import { LAUNCH_OFFER, isLaunchOfferActive, launchOfferPrice } from "@/lib/launch-offer";
+import { PLAN_PRICES } from "@/lib/plan-prices";
 
 // Only attempt the Polar self-heal once per browser session, so we don't hit
 // Polar on every navigation for genuinely free users.
@@ -351,41 +352,18 @@ function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () 
 
 // ─── Usage-limit modal ────────────────────────────────────────────────────────────
 
-// Cheapest active plan price, fetched once per page load and shared by the
-// usage-limit modal and banner ("plans start at $X").
-let minPricePromise: Promise<number | null> | null = null;
+// Cheapest real plan price, shared by the usage-limit modal and banner
+// ("plans start at $X"). This used to come from GET /pricing/plans, which
+// also returns retired legacy plans (starter/premium/pro) still marked
+// active in the DB -- picking $9.99 (a price nobody could actually pay) as
+// the minimum, while the pricing page's own static list started at $12.99.
+// Read the same static list pricing.tsx renders instead, so the two can't
+// drift apart; reflect the launch offer so upsell copy matches the page.
+const MIN_PLAN_PRICE = launchOfferPrice(Math.min(...Object.values(PLAN_PRICES)));
 
-function fetchMinPlanPrice(): Promise<number | null> {
-  if (!minPricePromise) {
-    minPricePromise = pricingService
-      .listPlans()
-      .then((plans) => {
-        const prices = plans.map((p) => p.price).filter((p) => p > 0);
-        // Reflect the launch offer so upsell copy matches the pricing page.
-        return prices.length ? launchOfferPrice(Math.min(...prices)) : null;
-      })
-      .catch(() => {
-        minPricePromise = null; // allow a retry next time
-        return null;
-      });
-  }
-  return minPricePromise;
-}
-
-/** Cheapest paid-plan price, or null while loading / on failure. */
+/** Cheapest paid-plan price. Reflects the launch offer when active. */
 export function useMinPlanPrice(enabled = true): number | null {
-  const [price, setPrice] = useState<number | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    fetchMinPlanPrice().then((p) => {
-      if (alive) setPrice(p);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
-  return price;
+  return enabled ? MIN_PLAN_PRICE : null;
 }
 
 /** Turn an ISO `resets_at` into a soft, user-friendly hint (never exact tokens). */

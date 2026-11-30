@@ -11,6 +11,7 @@ import { usePlan } from "@/contexts/PlanContext";
 import { pricingService } from "@/services";
 import { settingsService } from "@/services/settings";
 import { LAUNCH_OFFER, isLaunchOfferActive, launchOfferPriceLabel } from "@/lib/launch-offer";
+import { PLAN_PRICES } from "@/lib/plan-prices";
 import { InterviewCreditsAddon } from "../shared/interview-credits";
 
 type PlanProps = {
@@ -201,7 +202,7 @@ const defaultPlans: PlanData[] = [
   {
     title: "Weekly",
     slug: "weekly",
-    price: "$12.99",
+    price: `$${PLAN_PRICES.weekly}`,
     subtitle: "/ week",
     blurb: "One focused week of the full toolkit.",
     button: "Get Weekly",
@@ -211,7 +212,7 @@ const defaultPlans: PlanData[] = [
   {
     title: "Monthly",
     slug: "monthly",
-    price: "$29.99",
+    price: `$${PLAN_PRICES.monthly}`,
     subtitle: "/ month",
     blurb: "Best for an active job search across many roles.",
     button: "Get Monthly",
@@ -223,7 +224,7 @@ const defaultPlans: PlanData[] = [
   {
     title: "3 months",
     slug: "three_months",
-    price: "$64.99",
+    price: `$${PLAN_PRICES.three_months}`,
     subtitle: "/ 3 months",
     blurb: "Best value for a longer search — save vs monthly.",
     button: "Get 3 months",
