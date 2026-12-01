@@ -31,25 +31,19 @@ const PricingScreen      = lazy(() => import("./components/modal/pricing"));
 const SubscriptionScreen = lazy(() => import("./components/modal/subscription"));
 const PaymentSuccess     = lazy(() => import("./components/modal/payment-success"));
 const AccountManagement  = lazy(() => import("./components/modal/account-management"));
-const InterviewScreen    = lazy(() => import("./components/modal/interview"));
 const AiInterviewsPage   = lazy(() => import("./features/ai-interviews/page"));
-const AIChatModal        = lazy(() => import("./components/modal/ai-chat"));
 const MyResumesScreen    = lazy(() => import("./components/modal/my-resumes"));
 const UserDetailsScreen  = lazy(() => import("./components/modal/user-details"));
 const UserProfileScreen  = lazy(() => import("./components/modal/user-profile"));
 const TermsScreen        = lazy(() => import("./components/modal/terms-of-service"));
 const PrivacyScreen      = lazy(() => import("./components/modal/privacy-policy"));
 const HelpCenterScreen   = lazy(() => import("./components/modal/help-center"));
-const DocumentationScreen= lazy(() => import("./components/modal/documentation"));
 const FAQScreen          = lazy(() => import("./components/modal/faq"));
 const CookiePolicyScreen = lazy(() => import("./components/modal/cookie-policy"));
 const SecurityScreen     = lazy(() => import("./components/modal/security"));
 const EnterpriseScreen   = lazy(() => import("./components/modal/enterprise"));
 const ForgotPassword     = lazy(() => import("./components/modal/forgot-password"));
 const ResetPassword      = lazy(() => import("./components/modal/reset-password"));
-const ResumeGenerated    = lazy(() => import("./components/modal/resume-generated"));
-const ResumeComparison   = lazy(() => import("./components/modal/resume-comparison"));
-const AdvancedAnalytics  = lazy(() => import("./components/modal/advanced-analytics"));
 const NotFound           = lazy(() => import("./components/modal/not-found"));
 
 // ─── Loading fallback ─────────────────────────────────────────────────────────
@@ -203,22 +197,16 @@ const router = createBrowserRouter([
       { path: "/subscribe",         element: <Page><SubscriptionScreen /></Page> },
       { path: "/success",           element: <Page><PaymentSuccess /></Page> },
       { path: "/account",           element: <Page><AccountManagement /></Page> },
-      { path: "/interview",         element: <Page><InterviewScreen /></Page> },
       { path: "/ai-interviews",     element: <Page><AiInterviewsPage /></Page> },
       { path: "/ai-interviews/new", element: <Page><AiInterviewsPage /></Page> },
       { path: "/ai-interviews/:id/ready",      element: <Page><AiInterviewsPage /></Page> },
       { path: "/ai-interviews/:id/live",       element: <Page><AiInterviewsPage /></Page> },
       { path: "/ai-interviews/:id/processing", element: <Page><AiInterviewsPage /></Page> },
       { path: "/ai-interviews/:id/report",     element: <Page><AiInterviewsPage /></Page> },
-      { path: "/ai-chat",           element: <Page><AIChatModal /></Page> },
       { path: "/my-resumes",        element: <Page><MyResumesScreen /></Page> },
       { path: "/user-details",      element: <Page><UserDetailsScreen /></Page> },
       { path: "/user-profile",      element: <Page><UserProfileScreen /></Page> },
       { path: "/help-center",       element: <Page><HelpCenterScreen /></Page> },
-      { path: "/documentation",     element: <Page><DocumentationScreen /></Page> },
-      { path: "/analytics",         element: <Page><AdvancedAnalytics /></Page> },
-      { path: "/resume-generated",  element: <Page><ResumeGenerated /></Page> },
-      { path: "/resume-comparison", element: <Page><ResumeComparison /></Page> },
     ],
   },
 
