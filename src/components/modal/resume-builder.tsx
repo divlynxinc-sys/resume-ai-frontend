@@ -1182,6 +1182,8 @@ export default function ResumeBuilderScreen() {
   // Per tab, the payload the server is known to hold.
   const savedSections = useRef<Partial<Record<TabKey, string>>>({});
   const [saving, setSaving] = useState(false);
+  // Set when the server holds a newer version than the one being edited.
+  const [conflict, setConflict] = useState(false);
   const [completedModalOpen, setCompletedModalOpen] = useState(false);
   const [errors, setErrors] = useState<SectionErrors>({});
   const liveAts = calculateLiveAtsEstimate(resume);
@@ -1313,16 +1315,19 @@ export default function ResumeBuilderScreen() {
     const timer = setTimeout(() => {
       void enqueueResumeWrite(saved.id, async () => {
         if (cancelled || savedResume.current !== saved || title === saved.title) return;
-        const r = await resumeService.update(saved.id, { title });
+        const r = await resumeService.update(saved.id, { title }, saved.updated_at);
         saved.title = r.title;
         syncDraftVersion(saved, r.updated_at);
+      }).catch((err: unknown) => {
+        if ((err as { status?: number } | null)?.status === 409) setConflict(true);
+        else showToast("The file name was not saved.", "error");
       });
     }, 600);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [resumeId, resumeFileName, resume.name, syncDraftVersion]);
+  }, [resumeId, resumeFileName, resume.name, syncDraftVersion, showToast]);
 
   // AI optimization is intentionally disabled in the builder completion flow.
   // The previous implementation called resumeService.optimizeWithAi(...) here.
@@ -1409,24 +1414,23 @@ export default function ResumeBuilderScreen() {
     try {
       await enqueueResumeWrite(saved.id, async () => {
         if (savedResume.current !== saved || !mapped) return;
-        await resumeService.patchContent(saved.id, mapped.section, mapped.body);
-        try {
-          if (mirror) {
-            await resumeService.patchContent(saved.id, mirror.section, mirror.body);
-          }
-        } finally {
-          // The section PATCH has no updated_at. Refresh even if the second
-          // PATCH fails, so the first successful write cannot orphan the draft.
-          const r = await resumeService.get(saved.id);
-          syncDraftVersion(saved, r.updated_at);
-        }
+        const write = async (section: string, body: unknown) => {
+          const res = await resumeService.patchContent(saved.id, section, body, saved.updated_at);
+          // An API from before this change returns no version, so read it back.
+          syncDraftVersion(saved, res.updated_at ?? (await resumeService.get(saved.id)).updated_at);
+        };
+        await write(mapped.section, mapped.body);
+        if (mirror) await write(mirror.section, mirror.body);
         savedSections.current[tab] = key;
         if (mirror) savedSections.current.custom = sectionPayload("custom", resume).key;
       });
       return true;
     } catch (err) {
-      console.error(err);
-      showToast(`${SECTION_LABELS[tab]} was not saved. Your edits are still here.`, "error");
+      if ((err as { status?: number } | null)?.status === 409) setConflict(true);
+      else {
+        console.error(err);
+        showToast(`${SECTION_LABELS[tab]} was not saved. Your edits are still here.`, "error");
+      }
       return false;
     } finally {
       setSaving(false);
@@ -1504,6 +1508,21 @@ export default function ResumeBuilderScreen() {
         <fieldset className="min-w-0" disabled={loadingResume} aria-busy={loadingResume}>
           <PageHeader mode={previewMode} setMode={setPreviewMode} />
           {loadingResume && <p role="status" className="mt-4 text-sm">Loading résumé…</p>}
+          {conflict && (
+            <div role="alert" className="mt-4 rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] p-4 text-sm text-[var(--app-fg)]">
+              <p className="font-semibold">This resume was changed somewhere else.</p>
+              <p className="mt-1 text-[var(--app-fg-muted)]">
+                Your edit was not saved. Copy anything you want to keep, then load the latest version.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-3 rounded-lg bg-[var(--btn-primary-bg)] px-4 py-2 font-medium text-[var(--btn-primary-text)]"
+              >
+                Load latest version
+              </button>
+            </div>
+          )}
 
           <div className="mt-4 mb-2">
             <input
