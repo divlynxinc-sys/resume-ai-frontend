@@ -30,8 +30,7 @@ export function leftSidebar(data: TemplateInput): string {
       width: 30%; background: #2d3748; color: #e2e8f0;
       padding: 16px 14px; flex-shrink: 0;
     }
-    .sidebar h1 { font-size: 15pt; font-weight: 700; color: #fff; margin-bottom: 2px; line-height: 1.2; }
-    .sidebar .tagline { font-size: 8pt; color: #a0aec0; margin-bottom: 12px; }
+    .sidebar h1 { font-size: 15pt; font-weight: 700; color: #fff; margin-bottom: 12px; line-height: 1.2; overflow-wrap: anywhere; }
     .sidebar .section-title {
       font-size: 8pt; font-weight: 700; text-transform: uppercase;
       letter-spacing: 1.5px; color: #63b3ed; margin-bottom: 5px;
@@ -71,26 +70,23 @@ export function leftSidebar(data: TemplateInput): string {
     .proj-link { font-size: 7.5pt; color: #718096; text-decoration: none; margin-left: 6px; }
     p { font-size: 8.5pt; line-height: 1.4; }
 
-    /* Print / PDF pagination. A two-column FLEX layout cannot be split across
-     * printed pages — Chromium collapses it (content overlaps the sidebar). So
-     * for print we repeat the sidebar on every page with position:fixed (which
-     * print media paints per-page) and let the main column flow beside it. This
-     * keeps a full-height dark sidebar AND consistent margins on every page. */
+    /* Print / PDF pagination. A two-column flex row cannot split across pages,
+     * so for print the sidebar floats beside a normal-flow main column. The page
+     * has no margin, which lets the <html> background paint the dark band edge to
+     * edge on every page; the columns supply their own spacing, and the main
+     * column repeats it on each page. Sidebar content appears once. */
     @media print {
-      /* Top/bottom margins come from @page so the MAIN column gets the same top
-       * margin on every page (its own padding would only apply on page 1).
-       * Sides are 0 so the sidebar stays edge-to-edge. */
-      @page { size: A4; margin: 12mm 0; }
-      html { background: #fff !important; }   /* kill the dark <html> bleed */
+      @page { size: A4; margin: 0; }
+      body { min-height: 0; background: transparent; }
       .wrapper { display: block; min-height: 0; }
-      /* position:fixed repeats the sidebar on every printed page; the negative
-       * top + full-page height let it bleed through the @page top/bottom band. */
       .sidebar {
-        position: fixed; top: -12mm; left: 0;
-        width: 30%; height: 297mm;
-        padding: 24mm 10mm;
+        float: left; width: 30%; background: transparent; padding: 12mm 7mm;
+        -webkit-box-decoration-break: clone; box-decoration-break: clone;
       }
-      .main { width: 70%; margin-left: 30%; padding: 0 12mm; }
+      .main {
+        width: auto; margin-left: 30%; padding: 12mm 10mm; background: transparent;
+        -webkit-box-decoration-break: clone; box-decoration-break: clone;
+      }
     }
   `;
 
@@ -98,7 +94,6 @@ export function leftSidebar(data: TemplateInput): string {
     <div class="sidebar">
       <!-- candidate_info.name -->
       <h1>${esc(c.name)}</h1>
-      <div class="tagline">Resume</div>
 
       <!-- Contact: candidate_info.email, .phone, .linkedin?, .portfolio? -->
       <div class="section">
@@ -195,8 +190,8 @@ export function leftSidebar(data: TemplateInput): string {
   `;
 
   return `<!DOCTYPE html>
-<html lang="en" style="margin:0;padding:0;background:#2d3748;">
+<html lang="en" style="margin:0;padding:0;background:linear-gradient(to right,#2d3748 30%,#ffffff 30%);">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head>
-<body style="margin:0;padding:0;background:#2d3748;"><div class="wrapper">${sidebarHtml}${mainHtml}</div></body>
+<body style="margin:0;padding:0;"><div class="wrapper">${sidebarHtml}${mainHtml}</div></body>
 </html>`;
 }
