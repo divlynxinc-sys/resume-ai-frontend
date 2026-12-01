@@ -38,6 +38,8 @@ export const authService = {
   refresh: (refresh_token: string) =>
     api.post<LoginResponse>("/auth/refresh", { refresh_token }),
 
+  logout: () => api.post<{ message: string }>("/auth/logout"),
+
   logoutAll: () => api.post<{ message: string }>("/auth/logout-all"),
 
   googleAuth: (credential: string, turnstile_token: string) =>
