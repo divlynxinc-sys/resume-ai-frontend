@@ -31,8 +31,15 @@ export const profileService = {
   getMe: () => api.get<UserProfile>("/profile/me"),
   completeOnboarding: () => api.post<UserProfile>("/profile/onboarding/complete"),
   updateMe: (data: UpdateProfilePayload) => api.patch<UserProfile>("/profile/me", data),
-  changePassword: (data: ChangePasswordPayload) =>
-    api.post<UserProfile>("/profile/change-password", data),
+  // The server ends every older session and returns a fresh one for this device.
+  changePassword: async (data: ChangePasswordPayload) => {
+    const tokens = await api.post<{ access_token?: string; refresh_token?: string }>("/profile/change-password", data);
+    // An API from before this change returns no tokens.
+    if (tokens.access_token && tokens.refresh_token) {
+      localStorage.setItem("accessToken", tokens.access_token);
+      localStorage.setItem("refreshToken", tokens.refresh_token);
+    }
+  },
   syncFromResume: (resumeId: number) =>
     api.post<UserProfile>(`/profile/sync-from-resume/${resumeId}`),
 };
