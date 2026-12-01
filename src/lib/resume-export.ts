@@ -143,6 +143,18 @@ export async function downloadResumeHtmlAsPdf(html: string, filename: string): P
   saveBlob(blob, filename);
 }
 
+let lastPreview: { html: string; blob: Blob } | null = null;
+
+/** The exact PDF a download would produce. Reuses the last one for unchanged content,
+ *  because exports are rate limited. */
+export async function renderResumePdf(html: string): Promise<Blob> {
+  if (lastPreview?.html !== html) {
+    const blob = await apiRequestBlob("/resumes/export/pdf", { html, filename: "preview.pdf" });
+    lastPreview = { html, blob };
+  }
+  return lastPreview.blob;
+}
+
 /**
  * Export a resume to a real Word (.docx) document. The backend builds a genuine
  * OOXML file from structured content (with real hyperlinks), replacing the old

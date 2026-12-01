@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, Download, ChevronDown, X } from "lucide-reac
 import { renderTemplate } from "@/lib/resume-templates";
 import { downloadResumeHtmlAsPdf, downloadTemplateInputAsDocx } from "@/lib/resume-export";
 import SiteNavbar from "../layout/site-navbar";
+import { PdfPreviewModal } from "../shared/pdf-preview-modal";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { resumeService } from "@/services";
 import { addResumeCreatedNotification } from "@/services/notifications";
@@ -840,6 +841,8 @@ function ResumePreview({
   const lift = score != null && initialScore != null ? score - initialScore : null;
   const { showToast } = useToast();
   const [downloadOpen, setDownloadOpen] = useState(false);
+  // The HTML being previewed as a PDF; null while the preview is closed.
+  const [pagesHtml, setPagesHtml] = useState<string | null>(null);
   const previewIframeRef = useRef<HTMLIFrameElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
 
@@ -895,6 +898,14 @@ function ResumePreview({
       <div className="flex items-center justify-between mb-4">
         <div className="font-semibold">{mode === "preview" ? "Resume Preview" : "ATS Score"}</div>
         {mode === "preview" && hasResumeContent(resume) && (
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPagesHtml(previewHtml)}
+            className="rounded-lg border border-[var(--app-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--app-fg)] hover:bg-[var(--app-surface-2)]"
+          >
+            View all pages
+          </button>
           <div className="relative">
             <button
               onClick={() => setDownloadOpen((v) => !v)}
@@ -918,8 +929,11 @@ function ResumePreview({
               </>
             )}
           </div>
+          </div>
         )}
       </div>
+
+      {pagesHtml && <PdfPreviewModal html={pagesHtml} onClose={() => setPagesHtml(null)} />}
 
       {mode === "preview" ? (
         <div className="rounded-2xl bg-[#0f162a] border border-white/10 p-4">
