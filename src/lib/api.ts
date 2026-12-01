@@ -99,7 +99,15 @@ async function attemptRefresh(refreshToken: string) {
   }
 }
 
+// One refresh at a time across every tab: a waiter then finds the new token in
+// storage and reuses it instead of rotating again. Browsers without Web Locks
+// fall back to the server's short reuse window.
 async function recoverSession(failedAccessToken: string | null): Promise<string> {
+  const run = () => renewSession(failedAccessToken);
+  return navigator.locks ? await navigator.locks.request("jobsynk-session-refresh", run) : run();
+}
+
+async function renewSession(failedAccessToken: string | null): Promise<string> {
   const currentAccess = getToken();
   if (currentAccess && currentAccess !== failedAccessToken) return currentAccess;
 
