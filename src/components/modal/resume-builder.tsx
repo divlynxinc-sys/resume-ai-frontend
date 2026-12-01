@@ -1199,8 +1199,13 @@ export default function ResumeBuilderScreen() {
   // Load existing resume when editing
   useEffect(() => {
     const id = Number(editId);
-    if (!editId || Number.isNaN(id)) {
+    if (editId === null || !/^[1-9]\d*$/.test(editId)) {
       setLoadingResume(false);
+      // "?id=abc" must not open an editor that has nothing to save to.
+      if (editId !== null) {
+        showToast("That résumé link is not valid. Start a new one or open another.", "error");
+        setStartModalOpen(true);
+      }
       return;
     }
     setLoadingResume(true);
