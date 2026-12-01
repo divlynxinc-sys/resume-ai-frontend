@@ -53,8 +53,8 @@ export const resumeService = {
   create: (data: { title: string; template_id?: number | null }) =>
     api.post<Resume>(`/resumes?mode=scratch`, { ...data, content: null }),
 
-  update: (id: number, data: Partial<Pick<Resume, "title" | "template_id" | "status" | "content">>) =>
-    api.patch<Resume>(`/resumes/${id}`, data),
+  update: (id: number, data: Partial<Pick<Resume, "title" | "template_id" | "status" | "content">>, baseUpdatedAt?: string) =>
+    api.patch<Resume>(`/resumes/${id}` + (baseUpdatedAt ? `?base_updated_at=${encodeURIComponent(baseUpdatedAt)}` : ""), data),
 
   duplicate: (id: number) => api.post<Resume>(`/resumes/${id}/duplicate`),
 
@@ -83,9 +83,11 @@ export const resumeService = {
   getContent: (id: number, section: string) =>
     api.get<unknown>(`/resumes/${id}/content?section=${section}`),
 
-  patchContent: (id: number, section: string, body: unknown) =>
-    api.patch<{ message: string; section: string; content: unknown }>(
-      `/resumes/${id}/content?section=${section}`,
+  // With baseUpdatedAt the server answers 409 if a newer version was saved elsewhere.
+  patchContent: (id: number, section: string, body: unknown, baseUpdatedAt?: string) =>
+    api.patch<{ message: string; section: string; content: unknown; updated_at?: string }>(
+      `/resumes/${id}/content?section=${section}` +
+        (baseUpdatedAt ? `&base_updated_at=${encodeURIComponent(baseUpdatedAt)}` : ""),
       body
     ),
 
