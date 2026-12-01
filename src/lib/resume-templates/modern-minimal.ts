@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { esc, linkParts } from './utils';
+import { esc, linkParts, contactAnchor } from './utils';
 
 /**
  * Pixel-faithful match to the reference resume PDF.
@@ -51,9 +51,9 @@ export function modernMinimal(data: TemplateInput): string {
   if (c.phone)
     contactItems.push(`<span class="mm-ci-item">${phoneIcon}${esc(c.phone)}</span>`);
   if (c.linkedin)
-    contactItems.push(`<span class="mm-ci-item">${linkedinIcon}<a href="https://${esc(c.linkedin)}">${esc(c.linkedin)}</a></span>`);
+    contactItems.push(`<span class="mm-ci-item">${linkedinIcon}${contactAnchor(c.linkedin)}</span>`);
   if (c.portfolio)
-    contactItems.push(`<span class="mm-ci-item">${githubIcon}<a href="https://${esc(c.portfolio)}">${esc(c.portfolio)}</a></span>`);
+    contactItems.push(`<span class="mm-ci-item">${githubIcon}${contactAnchor(c.portfolio)}</span>`);
 
   /* ── CSS ──
    * All selectors are scoped to .resume-root so this stylesheet can be safely

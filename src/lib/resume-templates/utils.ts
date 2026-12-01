@@ -56,6 +56,12 @@ export function linkParts(
   return { href, text: label || url };
 }
 
+/** A contact link, whether or not the user typed the scheme. `value` is raw text. */
+export function contactAnchor(value: string): string {
+  const link = linkParts(value);
+  return link ? `<a href="${esc(link.href)}">${esc(link.text)}</a>` : esc(value);
+}
+
 /**
  * Rewrite a template's CSS so every selector is scoped to `.resume-root`.
  * Without this, the template's `*`, `html`, `body`, `h1`, `ul`, etc. rules

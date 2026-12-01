@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, renderIf, linkParts } from './utils';
+import { formatDate, dateRange, esc, renderIf, linkParts, contactAnchor } from './utils';
 
 /**
  * Template 3 — Left Sidebar Layout
@@ -105,8 +105,8 @@ export function leftSidebar(data: TemplateInput): string {
         <div class="section-title">Contact</div>
         <div class="contact-item">${esc(c.email)}</div>
         <div class="contact-item">${esc(c.phone)}</div>
-        ${renderIf(c.linkedin, v => `<div class="contact-item"><a href="${esc(v)}">${esc(v)}</a></div>`)}
-        ${renderIf(c.portfolio, v => `<div class="contact-item"><a href="${esc(v)}">${esc(v)}</a></div>`)}
+        ${renderIf(c.linkedin, v => `<div class="contact-item">${contactAnchor(v)}</div>`)}
+        ${renderIf(c.portfolio, v => `<div class="contact-item">${contactAnchor(v)}</div>`)}
       </div>
 
       <!-- Skills: resume.skills[] (category + skills array as pills) -->
