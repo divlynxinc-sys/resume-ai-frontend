@@ -174,7 +174,6 @@ export default function AccountManagementScreen() {
   const [subDetails, setSubDetails] = useState<PolarSubscriptionDetails | null>(null);
   const interviewCredits = useInterviewCredits();
 
-  const [twoFA, setTwoFA] = useState(false);
   const [emailNotif, setEmailNotif] = useState(true);
   const [prefSaving, setPrefSaving] = useState(false);
 
@@ -208,7 +207,6 @@ export default function AccountManagementScreen() {
       .then((prefs) => {
         if (prefs.theme) setTheme(prefs.theme as "dark" | "light");
         setEmailNotif(prefs.email_notifications);
-        setTwoFA(prefs.two_factor_enabled);
       })
       .catch(() => {});
 
@@ -275,7 +273,6 @@ export default function AccountManagementScreen() {
       await settingsService.updatePreferences({
         theme,
         email_notifications: emailNotif,
-        two_factor_enabled: twoFA,
       });
       showToast("Preferences saved.");
     } catch {
@@ -411,13 +408,6 @@ export default function AccountManagementScreen() {
                   <PrimaryButton onClick={handlePasswordChange} disabled={pwSaving}>
                     {pwSaving ? "Updating..." : "Update Password"}
                   </PrimaryButton>
-                  <div className="flex items-center justify-between gap-4 border-l border-[var(--app-border)] py-1 pl-4 sm:min-w-72">
-                    <div>
-                      <div className="text-sm font-medium text-[var(--app-fg)]">Two-factor authentication</div>
-                      <div className="text-xs text-[var(--app-fg-muted)]">Extra protection at sign-in.</div>
-                    </div>
-                    <Switch checked={twoFA} onChange={setTwoFA} />
-                  </div>
                 </div>
               </div>
             </div>
