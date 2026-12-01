@@ -268,6 +268,19 @@ function localToApiSection(tab: TabKey, resume: ResumeData): { section: string; 
   }
 }
 
+const SECTION_LABELS: Record<TabKey, string> = {
+  job: "Job description", personal: "Personal info", experience: "Experience",
+  education: "Education", skills: "Skills", summary: "Summary", custom: "Projects",
+};
+
+/** What saving this tab would send; used to tell whether it has unsaved edits. */
+function sectionPayload(tab: TabKey, resume: ResumeData) {
+  const mapped = localToApiSection(tab, resume);
+  // Categorized skills are mirrored into custom because /skills accepts a flat list.
+  const mirror = tab === "skills" && resume.skillCategories?.length ? localToApiSection("custom", resume) : null;
+  return { mapped, mirror, key: JSON.stringify([mapped, mirror]) };
+}
+
 function Tabs({ active, onChange, disabled }: { active: TabKey; onChange: (t: TabKey) => void; disabled: boolean }) {
   const items: { key: TabKey; label: string }[] = [
     { key: "job", label: "Job Description" },
@@ -1166,6 +1179,8 @@ export default function ResumeBuilderScreen() {
   // PATCHes the title to "Untitled" or the parsed name.
   const fileNameTouched = useRef(false);
   const savedResume = useRef<SavedResume | null>(null);
+  // Per tab, the payload the server is known to hold.
+  const savedSections = useRef<Partial<Record<TabKey, string>>>({});
   const [saving, setSaving] = useState(false);
   const [completedModalOpen, setCompletedModalOpen] = useState(false);
   const [errors, setErrors] = useState<SectionErrors>({});
@@ -1196,6 +1211,12 @@ export default function ResumeBuilderScreen() {
     if (savedResume.current === saved) setBaseUpdatedAt(updatedAt);
   }, []);
 
+  const markSaved = useCallback((data: ResumeData) => {
+    (Object.keys(SECTION_LABELS) as TabKey[]).forEach((tab) => {
+      savedSections.current[tab] = sectionPayload(tab, data).key;
+    });
+  }, []);
+
   // Load existing resume when editing
   useEffect(() => {
     const id = Number(editId);
@@ -1215,7 +1236,9 @@ export default function ResumeBuilderScreen() {
       .then((r) => {
         if (cancelled || !r) return;
         rememberSavedResume(r);
-        if (r.content) setResume(mapContentToLocal(r.content));
+        const stored = r.content ? mapContentToLocal(r.content) : blankResume;
+        markSaved(stored);
+        if (r.content) setResume(stored);
 
         // Read the template BEFORE the draft below is possibly removed: for a
         // résumé opened before the template moved to its own key, it only
@@ -1258,7 +1281,7 @@ export default function ResumeBuilderScreen() {
     // Persisted AI optimization reports are intentionally not loaded here.
     // The builder now presents the live ATS readiness score only.
     return () => { cancelled = true; };
-  }, [editId, showToast, rememberSavedResume]);
+  }, [editId, showToast, rememberSavedResume, markSaved]);
 
   // Persist mid-session edits per-resume so they survive navigation / refresh
   // and are restored on the next visit, tagged with the server version they
@@ -1327,6 +1350,7 @@ export default function ResumeBuilderScreen() {
     try {
       const r = await resumeService.create({ title: "New Resume", template_id: null });
       rememberSavedResume(r);
+      markSaved(blankResume);
       fileNameTouched.current = false;
       setResumeFileName("");
       addResumeCreatedNotification("blank");
@@ -1358,7 +1382,9 @@ export default function ResumeBuilderScreen() {
       rememberSavedResume(r);
       fileNameTouched.current = false;
       setResumeFileName("");
-      setResume(mapContentToLocal(r.content));
+      const uploaded = mapContentToLocal(r.content);
+      markSaved(uploaded);
+      setResume(uploaded);
       setUploadModalOpen(false);
       setSelectedFile(null);
       addResumeCreatedNotification("complete");
@@ -1373,6 +1399,53 @@ export default function ResumeBuilderScreen() {
   };
 
   const order: TabKey[] = ['job', 'personal', 'experience', 'education', 'skills', 'summary', 'custom'];
+
+  /** Write one tab to the server. Reports failure itself and returns false. */
+  const saveSection = async (tab: TabKey): Promise<boolean> => {
+    const saved = savedResume.current;
+    if (!saved) return true;
+    const { mapped, mirror, key } = sectionPayload(tab, resume);
+    setSaving(true);
+    try {
+      await enqueueResumeWrite(saved.id, async () => {
+        if (savedResume.current !== saved || !mapped) return;
+        await resumeService.patchContent(saved.id, mapped.section, mapped.body);
+        try {
+          if (mirror) {
+            await resumeService.patchContent(saved.id, mirror.section, mirror.body);
+          }
+        } finally {
+          // The section PATCH has no updated_at. Refresh even if the second
+          // PATCH fails, so the first successful write cannot orphan the draft.
+          const r = await resumeService.get(saved.id);
+          syncDraftVersion(saved, r.updated_at);
+        }
+        savedSections.current[tab] = key;
+        if (mirror) savedSections.current.custom = sectionPayload("custom", resume).key;
+      });
+      return true;
+    } catch (err) {
+      console.error(err);
+      showToast(`${SECTION_LABELS[tab]} was not saved. Your edits are still here.`, "error");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Switch tabs, saving the one being left if it changed. */
+  const changeTab = (next: TabKey) => {
+    const leaving = activeTab;
+    if (next === leaving) return;
+    setActiveTab(next);
+    if (!savedResume.current || saving) return;
+    if (sectionPayload(leaving, resume).key === savedSections.current[leaving]) return;
+    if (validateSection(leaving, resume)) {
+      showToast(`${SECTION_LABELS[leaving]} is not saved yet: fill in the required fields.`, "error");
+      return;
+    }
+    void saveSection(leaving);
+  };
 
   /** Save current section then advance */
   const goNext = async () => {
@@ -1389,50 +1462,21 @@ export default function ResumeBuilderScreen() {
 
     const saved = savedResume.current;
     if (saved) {
-      const mapped = localToApiSection(activeTab, resume);
-      // Mirror categorized skills into custom because /skills accepts a flat list.
-      const customMapped = activeTab === "skills" && resume.skillCategories?.length
-        ? localToApiSection("custom", resume)
-        : null;
-      setSaving(true);
-      try {
-        await enqueueResumeWrite(saved.id, async () => {
-          if (savedResume.current !== saved || !mapped) return;
-          await resumeService.patchContent(saved.id, mapped.section, mapped.body);
-          try {
-            if (customMapped) {
-              await resumeService.patchContent(saved.id, customMapped.section, customMapped.body);
-            }
-          } finally {
-            // The section PATCH has no updated_at. Refresh even if the second
-            // PATCH fails, so the first successful write cannot orphan the draft.
-            const r = await resumeService.get(saved.id);
-            syncDraftVersion(saved, r.updated_at);
-          }
-        });
-        if (savedResume.current !== saved) return;
-
-        if (activeTab === "custom") {
-          setPreviewMode("preview");
-          setCompletedModalOpen(true);
-          showToast("Resume completed successfully!");
-          return;
-        }
-        if (mapped) showToast("Section saved successfully!");
-      } catch (err) {
-        console.error(err);
-        showToast("Failed to save section.", "error");
+      if (!(await saveSection(activeTab)) || savedResume.current !== saved) return;
+      if (activeTab === "custom") {
+        setPreviewMode("preview");
+        setCompletedModalOpen(true);
+        showToast("Resume completed successfully!");
         return;
-      } finally {
-        setSaving(false);
       }
+      showToast("Section saved successfully!");
     }
     if (idx < order.length - 1) setActiveTab(order[idx + 1]);
   };
 
   const goPrev = () => {
     const idx = order.indexOf(activeTab);
-    if (idx > 0) setActiveTab(order[idx - 1]);
+    if (idx > 0) changeTab(order[idx - 1]);
   };
 
   const renderForm = () => {
@@ -1471,7 +1515,7 @@ export default function ResumeBuilderScreen() {
             />
           </div>
 
-          <Tabs active={activeTab} onChange={setActiveTab} disabled={saving} />
+          <Tabs active={activeTab} onChange={changeTab} disabled={saving} />
 
           <div className="mt-6">
             {renderForm()}
