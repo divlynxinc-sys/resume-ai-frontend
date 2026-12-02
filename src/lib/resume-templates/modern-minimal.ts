@@ -103,26 +103,22 @@ export function modernMinimal(data: TemplateInput): string {
 
     /* ── Sections — navy uppercase title, rule below heading ── */
     .resume-root .section { margin-top: 9px; }
+    /* Not positioned: Chromium writes positioned boxes into the PDF last, which put
+     * every heading after all the content for text extractors (ATS). */
     .resume-root .section-title {
       display: block;
-      position: relative;
       font-size: 10.5pt; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.4px;
       color: ${NAVY};
       margin-bottom: 4px;
-      padding-bottom: 5px;
       line-height: 1.1;
     }
     .resume-root .section-label { display: block; }
     .resume-root .section-rule {
       display: block;
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
       width: 100%;
       height: 1px;
-      margin-top: 0;
+      margin-top: 4px;
       background: ${RULE};
       line-height: 0;
       font-size: 0;
