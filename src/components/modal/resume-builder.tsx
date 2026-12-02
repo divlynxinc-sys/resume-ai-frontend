@@ -1147,7 +1147,7 @@ function enqueueResumeWrite(id: number, write: () => Promise<void>) {
 }
 
 export default function ResumeBuilderScreen() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const editId = searchParams.get("id");
   const initialTemplate = searchParams.get("template") || FREE_TEMPLATE_SLUG;
   const { showToast } = useToast();
@@ -1229,6 +1229,12 @@ export default function ResumeBuilderScreen() {
         showToast("That résumé link is not valid. Start a new one or open another.", "error");
         setStartModalOpen(true);
       }
+      return;
+    }
+    // Just created here: the editor already holds it, and reloading would overwrite
+    // anything typed since.
+    if (savedResume.current?.id === id) {
+      setLoadingResume(false);
       return;
     }
     setLoadingResume(true);
@@ -1347,6 +1353,14 @@ export default function ResumeBuilderScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resume]);
 
+  /** Put a newly created resume in the URL, so a reload reopens it instead of offering another. */
+  const showInUrl = (id: number) => {
+    setSearchParams((params) => {
+      params.set("id", String(id));
+      return params;
+    }, { replace: true });
+  };
+
   /** Start from scratch: create a new blank resume on the backend */
   const handleStartScratch = async () => {
     setStartModalOpen(false);
@@ -1358,10 +1372,12 @@ export default function ResumeBuilderScreen() {
       markSaved(blankResume);
       fileNameTouched.current = false;
       setResumeFileName("");
+      showInUrl(r.id);
       addResumeCreatedNotification("blank");
       showToast("Resume created successfully!");
     } catch {
       showToast("Failed to create resume on server.", "error");
+      setStartModalOpen(true); // without a resume nothing typed could be saved
     }
   };
 
@@ -1392,6 +1408,7 @@ export default function ResumeBuilderScreen() {
       setResume(uploaded);
       setUploadModalOpen(false);
       setSelectedFile(null);
+      showInUrl(r.id);
       addResumeCreatedNotification("complete");
       showToast("Resume uploaded and parsed successfully!");
     } catch (err) {
