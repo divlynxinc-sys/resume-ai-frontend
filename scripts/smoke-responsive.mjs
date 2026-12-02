@@ -38,8 +38,10 @@ const PUBLIC_ROUTES = [
   "/enterprise", "/faq", "/forgot-password", "/login", "/signup",
   "/definitely-not-a-page-404",
 ];
-// Private routes, rendered via the dev-bypass token (no backend needed — pages
-// mount their layouts with empty/error data, which is all this test measures).
+// Private routes, rendered via a faked /profile/me response so the app treats
+// the page as logged in without a real backend or the removed dev-login
+// backdoor (round 2 item #3) -- pages mount their layouts with empty/error
+// data otherwise, which is all this test measures.
 const PRIVATE_ROUTES = [
   "/onboarding", "/dashboard", "/resumes", "/templates", "/tailoring",
   "/cover-letter", "/hr-email-drafts", "/qa-answers", "/subscribe", "/success",
@@ -123,8 +125,26 @@ async function runSet(routes, authed) {
   const page = await context.newPage();
   if (authed) {
     await page.evaluateOnNewDocument(() => {
-      localStorage.setItem("accessToken", "dev-bypass-token");
-      localStorage.setItem("refreshToken", "dev-bypass-token");
+      // Real-shaped (but fake) tokens -- there's no backend to actually
+      // validate them, but /profile/me is faked below so the app never
+      // finds out.
+      localStorage.setItem("accessToken", "smoke-test-fake-token");
+      localStorage.setItem("refreshToken", "smoke-test-fake-token");
+    });
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      if (req.url().endsWith("/profile/me")) {
+        req.respond({
+          contentType: "application/json",
+          body: JSON.stringify({
+            id: "smoke-test", name: "Smoke Test", email: "smoke-test@example.com",
+            role: "user", phone: null, location: null, linkedin_url: null,
+            portfolio_url: null, credits_remaining: 0, onboarding_completed: true,
+          }),
+        });
+      } else {
+        req.continue();
+      }
     });
   }
   for (const route of routes) {
