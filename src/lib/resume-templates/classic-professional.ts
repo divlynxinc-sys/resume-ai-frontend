@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, linkParts } from './utils';
+import { formatDate, dateRange, esc, linkParts, contactAnchor } from './utils';
 
 /**
  * Template 2 — Classic Professional
@@ -20,8 +20,8 @@ export function classicProfessional(data: TemplateInput): string {
   const contactParts: string[] = [];
   if (c.email)     contactParts.push(`<span class="ci-item">${emailIcon}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span>`);
   if (c.phone)     contactParts.push(`<span class="ci-item">${phoneIcon}${esc(c.phone)}</span>`);
-  if (c.linkedin)  contactParts.push(`<span class="ci-item">${linkedinIcon}<a href="https://${esc(c.linkedin)}">${esc(c.linkedin)}</a></span>`);
-  if (c.portfolio) contactParts.push(`<span class="ci-item">${githubIcon}<a href="https://${esc(c.portfolio)}">${esc(c.portfolio)}</a></span>`);
+  if (c.linkedin)  contactParts.push(`<span class="ci-item">${linkedinIcon}${contactAnchor(c.linkedin)}</span>`);
+  if (c.portfolio) contactParts.push(`<span class="ci-item">${githubIcon}${contactAnchor(c.portfolio)}</span>`);
 
   const css = `
     @page { size: A4; margin: 0; }

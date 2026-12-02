@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, linkParts } from './utils';
+import { formatDate, dateRange, esc, linkParts, contactAnchor } from './utils';
 
 /**
  * Template 5 — Creative Bold Design
@@ -109,8 +109,8 @@ export function creativeBold(data: TemplateInput): string {
       <div class="contact">
         <span class="bi-item">${emailIcon}${esc(c.email)}</span>
         <span class="bi-item">${phoneIcon}${esc(c.phone)}</span>
-        ${c.linkedin  ? `<span class="bi-item">${linkedinIcon}<a href="https://${esc(c.linkedin)}">${esc(c.linkedin)}</a></span>`  : ''}
-        ${c.portfolio ? `<span class="bi-item">${githubIcon}<a href="https://${esc(c.portfolio)}">${esc(c.portfolio)}</a></span>` : ''}
+        ${c.linkedin  ? `<span class="bi-item">${linkedinIcon}${contactAnchor(c.linkedin)}</span>`  : ''}
+        ${c.portfolio ? `<span class="bi-item">${githubIcon}${contactAnchor(c.portfolio)}</span>` : ''}
       </div>
     </div>
   `;
