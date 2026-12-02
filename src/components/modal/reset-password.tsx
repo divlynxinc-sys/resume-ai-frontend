@@ -6,6 +6,7 @@ import lightLogo from "../../assets/Logo-02.png";
 import darkLogo from "../../assets/Logo-05.png";
 import { useTheme } from "@/contexts/ThemeContext";
 import { authService } from "@/services/auth";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-policy";
 
 // Same error for a missing, malformed, expired or already-used token -- never
 // reveal which case it is, same reasoning as the backend's identical
@@ -37,8 +38,9 @@ export default function ResetPasswordScreen() {
   }, []);
 
   const validate = () => {
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      return "Password must be between 8 and 128 characters.";
+    const problem = passwordProblem(newPassword);
+    if (problem) {
+      return problem;
     }
     if (newPassword !== confirmPassword) {
       return "Passwords do not match.";
@@ -62,8 +64,10 @@ export default function ResetPasswordScreen() {
     try {
       await authService.resetPassword(token, newPassword);
       setStatus("done");
-    } catch {
-      setError(GENERIC_LINK_ERROR);
+    } catch (err) {
+      // 422 is about the password, not the link; saying "invalid link" would send the user in circles.
+      const { status: code, message } = (err ?? {}) as { status?: number; message?: string };
+      setError(code === 422 && message ? message : GENERIC_LINK_ERROR);
       setStatus("idle");
     }
   };
@@ -182,6 +186,8 @@ export default function ResetPasswordScreen() {
                     />
                   </div>
                 </div>
+
+                <p className="ml-1 text-xs text-[var(--app-fg-muted)]">{PASSWORD_HINT}</p>
 
                 {error && (
                   <p className="ml-1 text-xs text-red-400">{error}</p>
