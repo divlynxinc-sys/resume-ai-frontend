@@ -70,9 +70,11 @@ export function contactAnchor(value: string): string {
  * PDFs and squish the running app's layout.
  *
  * Idempotent: selectors already starting with `.resume-root` are left alone.
- * `@page`, `@font-face`, `@keyframes`, etc. are passed through unchanged.
+ * Rules inside `@media` are scoped too, otherwise a print override loses to the
+ * more specific screen rule. `@page`, `@font-face`, `@keyframes`, etc. are
+ * passed through unchanged.
  */
-export function scopeCssToResumeRoot(css: string): string {
+export function scopeCssToResumeRoot(css: string, inMedia = false): string {
   const rules: string[] = [];
   let i = 0;
   const len = css.length;
@@ -103,7 +105,11 @@ export function scopeCssToResumeRoot(css: string): string {
           else if (css[i] === '}') depth--;
           i++;
         }
-        rules.push(css.slice(start, i));
+        const rule = css.slice(start, i);
+        const open = rule.indexOf('{') + 1;
+        rules.push(rule.startsWith('@media')
+          ? `${rule.slice(0, open)}${scopeCssToResumeRoot(rule.slice(open, -1), true)}}`
+          : rule);
       }
       continue;
     }
@@ -132,7 +138,9 @@ export function scopeCssToResumeRoot(css: string): string {
         if (s === '*') return '.resume-root, .resume-root *'; // include root for resets
         // `html`, `body`, `html.foo`, `body.bar` → replace the root
         const m = /^(html|body)(\b[^,]*)?$/.exec(s);
-        if (m) return '.resume-root' + (m[2] ?? '');
+        // A media rule must also keep reaching the exported document itself
+        // (page background, margins).
+        if (m) return (inMedia ? `${s}, ` : '') + '.resume-root' + (m[2] ?? '');
         return '.resume-root ' + s;
       })
       .filter(Boolean);
@@ -163,10 +171,21 @@ export function wrapBodyInResumeRoot(html: string): string {
   );
 }
 
+/**
+ * One page-break policy for every template: long experience entries may split
+ * between bullets, while headings and skill labels stay with the content that follows them.
+ */
+const PAGINATION_CSS = `
+.resume-root .section-title { break-after: avoid; page-break-after: avoid; }
+.resume-root .exp-block { break-inside: auto; page-break-inside: auto; }
+.resume-root [class$="-block"] > :not(ul):not(.bullets):not(.bullet-row):not(:last-child) { break-inside: avoid; break-after: avoid; }
+.resume-root li, .resume-root .bullet-row, .resume-root .skill-row { break-inside: avoid; page-break-inside: avoid; }
+.resume-root .skill-group-label { break-after: avoid; page-break-after: avoid; }`;
+
 /** Apply both transforms — call from renderTemplate so every template benefits */
 export function applyResumeRootScoping(html: string): string {
   return wrapBodyInResumeRoot(
     html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (_m, attrs: string, css: string) =>
-      `<style${attrs}>${scopeCssToResumeRoot(css)}</style>`),
+      `<style${attrs}>${scopeCssToResumeRoot(css)}\n${PAGINATION_CSS}</style>`),
   );
 }
