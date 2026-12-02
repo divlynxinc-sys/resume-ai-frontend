@@ -439,8 +439,8 @@ function RecentActivity({
       const html = resumeContentToHtml(resume.content, resume.title, effectiveSlug);
       const fileName = resume.title?.replace(/[^a-zA-Z0-9 ]/g, "").trim() || "Resume";
       await downloadResumeHtmlAsPdf(html, `${fileName}.pdf`);
-    } catch {
-      /* silently fail */
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Download failed. Please try again.", "error");
     } finally {
       setDownloadingId(null);
     }
