@@ -30,7 +30,7 @@ import { usePlan } from "@/contexts/PlanContext";
 import { useToast } from "@/contexts/ToastContext";
 import { dashboardService } from "@/services";
 import { resumeService } from "@/services/resume";
-import { downloadResumeHtmlAsPdf, resumeContentToHtml } from "@/lib/resume-export";
+import { downloadResumeHtmlAsPdf, resumeContentToHtml, safeFileName } from "@/lib/resume-export";
 import { readResumeTemplate, removeResumeDraft, removeResumeTemplate } from "@/components/modal/resume-builder.helpers";
 import { FREE_TEMPLATE_SLUG, isTemplateLockedForFree } from "@/lib/template-access";
 
@@ -437,7 +437,7 @@ function RecentActivity({
       const savedSlug = readResumeTemplate(id) ?? FREE_TEMPLATE_SLUG;
       const effectiveSlug = isTemplateLockedForFree(savedSlug, isPaid) ? FREE_TEMPLATE_SLUG : savedSlug;
       const html = resumeContentToHtml(resume.content, resume.title, effectiveSlug);
-      const fileName = resume.title?.replace(/[^a-zA-Z0-9 ]/g, "").trim() || "Resume";
+      const fileName = safeFileName(resume.title || "Resume");
       await downloadResumeHtmlAsPdf(html, `${fileName}.pdf`);
     } catch {
       /* silently fail */
