@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, renderIf, linkParts } from './utils';
+import { formatDate, dateRange, esc, renderIf, linkParts, degreeText, joinText } from './utils';
 
 /**
  * Template 3 — Left Sidebar Layout
@@ -126,7 +126,7 @@ export function leftSidebar(data: TemplateInput): string {
           ${r.education.map(edu => `
             <div class="edu-item">
               <!-- resume.education[].degree, .field -->
-              <div class="edu-degree">${esc(edu.degree)} in ${esc(edu.field)}</div>
+              <div class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</div>
               <!-- resume.education[].school -->
               <div class="edu-school">${esc(edu.school)}</div>
               <!-- resume.education[].endDate -->
@@ -161,7 +161,7 @@ export function leftSidebar(data: TemplateInput): string {
                 <span class="exp-dates">${dateRange(exp.startDate, exp.endDate)}</span>
               </div>
               <!-- resume.experiences[].company, .location -->
-              <div class="exp-company">${esc(exp.company)}${exp.location ? ' · ' + esc(exp.location) : ''}</div>
+              <div class="exp-company">${joinText(' · ', exp.company, exp.location)}</div>
               <!-- resume.experiences[].bullets[] -->
               <ul>${exp.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
             </div>

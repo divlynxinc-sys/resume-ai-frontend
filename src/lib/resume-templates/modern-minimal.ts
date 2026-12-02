@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { esc, linkParts } from './utils';
+import { esc, linkParts, joinRange, degreeText } from './utils';
 
 /**
  * Pixel-faithful match to the reference resume PDF.
@@ -24,8 +24,8 @@ export function modernMinimal(data: TemplateInput): string {
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
   const fmtFullDate = (value: string | undefined | null): string => {
-    if (!value) return 'Present';
-    const trimmed = value.trim();
+    const trimmed = (value ?? '').trim();
+    if (!trimmed) return '';
     if (/^\d{4}$/.test(trimmed)) return trimmed;
     const m = trimmed.match(/^(\d{4})-(\d{2})$/);
     if (m) {
@@ -36,8 +36,7 @@ export function modernMinimal(data: TemplateInput): string {
     return trimmed;
   };
   const fmtRange = (start: string, end?: string, loc?: string) => {
-    const range = `${fmtFullDate(start)} - ${fmtFullDate(end)}`;
-    return loc ? `${range}, ${loc}` : range;
+    return [joinRange(fmtFullDate(start), fmtFullDate(end), ' - '), (loc ?? '').trim()].filter(Boolean).join(', ');
   };
 
   const emailIcon    = `<svg class="mm-ci" viewBox="0 0 24 24" fill="none" stroke="${META}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>`;
@@ -242,15 +241,7 @@ export function modernMinimal(data: TemplateInput): string {
 
   const educationHtml = r.education
     .map(edu => {
-      const degreeText = (edu.degree || '').trim();
-      const fieldText = (edu.field || '').trim();
-      const fullDegree = !fieldText
-        ? degreeText
-        : !degreeText
-          ? fieldText
-          : degreeText.toLowerCase().includes(fieldText.toLowerCase())
-            ? degreeText
-            : `${degreeText} in ${fieldText}`;
+      const fullDegree = degreeText(edu.degree, edu.field);
       const metaParts = [
         esc((edu.school ?? '').trim()),
         (edu.location ?? '').trim() ? esc(edu.location!.trim()) : '',
