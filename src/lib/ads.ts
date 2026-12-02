@@ -1,5 +1,21 @@
 export const ADSENSE_CLIENT = "ca-pub-4075875605329268";
 
+const ADSENSE_SCRIPT = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+
+/**
+ * Add Google's ad script, once, the first time an ad unit mounts. It is deliberately
+ * not in index.html: pages without ad units (the whole signed-in app) never ask for it.
+ * Site ownership is proven by the `google-adsense-account` meta tag and ads.txt.
+ */
+export function loadAdSense(): void {
+  if (document.querySelector(`script[src="${ADSENSE_SCRIPT}"]`)) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = ADSENSE_SCRIPT;
+  script.crossOrigin = "anonymous";
+  document.head.appendChild(script);
+}
+
 export const AD_SLOTS = {
   /** Left side rail — responsive vertical display unit, created 2026-07-27. */
   railLeft: "7661175198",
