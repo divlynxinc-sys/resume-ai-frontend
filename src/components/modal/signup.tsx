@@ -5,6 +5,7 @@ import { ArrowLeft, Eye, EyeOff, Check, X, Mail } from "lucide-react";
 import { useGoogleLogin } from "@react-oauth/google";
 import lightLogo from "../../assets/Logo-01.png";
 import lightBrandIcon from "../../assets/Logo-03.png";
+import { passwordProblem, passwordRules } from "@/lib/password-policy";
 import darkLogo from "../../assets/Logo-04.png";
 import darkBrandIcon from "../../assets/Logo-06.png";
 import { useAuth } from "@/contexts/AuthContext";
@@ -62,14 +63,6 @@ function GoogleSignupButton({ onSuccess, onError, disabled }: { onSuccess: (toke
     </button>
   );
 }
-
-const passwordRules = [
-  { key: "length", label: "At least 8 characters", test: (p: string) => p.length >= 8 },
-  { key: "uppercase", label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
-  { key: "lowercase", label: "One lowercase letter", test: (p: string) => /[a-z]/.test(p) },
-  { key: "number", label: "One number", test: (p: string) => /\d/.test(p) },
-  { key: "special", label: "One special character (!@#$...)", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
-];
 
 const OTP_COOLDOWN_SECONDS = 5 * 60;
 
@@ -370,7 +363,6 @@ export default function Signup() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileKey, setTurnstileKey] = useState(0);
 
-  const allPasswordRulesPassed = passwordRules.every((r) => r.test(password));
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const handleSendOtp = async () => {
@@ -380,7 +372,8 @@ export default function Signup() {
     if (!email.trim()) { setError("Email is required."); return; }
     if (!emailRegex.test(email)) { setError("Please enter a valid email address."); return; }
     if (!password) { setError("Password is required."); return; }
-    if (!allPasswordRulesPassed) { setError("Password does not meet all requirements."); return; }
+    const problem = passwordProblem(password);
+    if (problem) { setError(problem); return; }
     if (password !== confirmPassword) { setError("Passwords do not match."); return; }
     if (!turnstileToken) { setError("Please complete the security verification."); return; }
 

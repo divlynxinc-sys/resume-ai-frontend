@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useToast } from "@/contexts/ToastContext";
 import { settingsService, profileService, pricingService } from "@/services";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password-policy";
 import type { AccountSummary } from "@/services/settings";
 import type { PolarSubscriptionDetails } from "@/services/pricing";
 
@@ -246,8 +247,9 @@ export default function AccountManagementScreen() {
       showToast("New passwords do not match.", "error");
       return;
     }
-    if (newPw.length < 8 || newPw.length > 128) {
-      showToast("Password must be between 8 and 128 characters.", "error");
+    const problem = passwordProblem(newPw);
+    if (problem) {
+      showToast(problem, "error");
       return;
     }
 
@@ -407,6 +409,7 @@ export default function AccountManagementScreen() {
                   <Field label="New password" type="password" value={newPw} onChange={setNewPw} placeholder="New password" />
                   <Field label="Confirm password" type="password" value={confirmPw} onChange={setConfirmPw} placeholder="Confirm password" />
                 </div>
+                <p className="text-xs text-[var(--app-fg-muted)]">{PASSWORD_HINT}</p>
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <PrimaryButton onClick={handlePasswordChange} disabled={pwSaving}>
                     {pwSaving ? "Updating..." : "Update Password"}
