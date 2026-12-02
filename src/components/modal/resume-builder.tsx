@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Download, ChevronDown, X } from "lucide-react";
 import { renderTemplate } from "@/lib/resume-templates";
-import { downloadResumeHtmlAsPdf, downloadTemplateInputAsDocx } from "@/lib/resume-export";
+import { downloadResumeHtmlAsPdf, downloadTemplateInputAsDocx, safeFileName } from "@/lib/resume-export";
 import SiteNavbar from "../layout/site-navbar";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { resumeService, type Resume } from "@/services";
@@ -723,7 +723,7 @@ function buildResumeHtmlForPdf(resume: ResumeData, templateSlug: string): string
 }
 
 function resolvedResumeFileName(fileName: string, resume: ResumeData): string {
-  return (fileName.trim() || resume.name || "Untitled").replace(/[^a-zA-Z0-9 ]/g, "").trim() || "Untitled";
+  return safeFileName(fileName.trim() || resume.name.trim() || "Untitled");
 }
 
 async function downloadResumePdf(resume: ResumeData, fileName: string, templateSlug: string): Promise<void> {
