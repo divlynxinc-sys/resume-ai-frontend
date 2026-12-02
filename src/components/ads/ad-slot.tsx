@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { ADSENSE_CLIENT } from "@/lib/ads";
+import { ADSENSE_CLIENT, loadAdSense } from "@/lib/ads";
 
 declare global {
   interface Window {
@@ -47,6 +47,7 @@ export default function AdSlot({
 
   useEffect(() => {
     if (!slot) return;
+    loadAdSense();
     const el = insRef.current;
     if (!el) return;
     if (pushed.current || el.getAttribute("data-adsbygoogle-status")) return;
