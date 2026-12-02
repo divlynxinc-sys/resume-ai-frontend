@@ -51,7 +51,6 @@ export function Sidebar({ activeRoute, collapsed = false }: { activeRoute?: stri
       title: "Juno AI",
       icon: <MessagesSquare className="size-4" />,
       points: ["Ask for better wording", "Generate bullet points", "Iterate quickly in chat"],
-      link: "/ai-chat",
     },
     {
       title: "Resume Builder",

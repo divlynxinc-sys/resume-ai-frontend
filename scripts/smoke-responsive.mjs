@@ -45,10 +45,10 @@ const PUBLIC_ROUTES = [
 const PRIVATE_ROUTES = [
   "/onboarding", "/dashboard", "/resumes", "/templates", "/tailoring",
   "/cover-letter", "/hr-email-drafts", "/qa-answers", "/subscribe", "/success",
-  "/account", "/interview", "/ai-chat", "/my-resumes", "/user-details",
+  "/account", "/my-resumes", "/user-details",
   "/ai-interviews", "/ai-interviews/new",
-  "/user-profile", "/help-center", "/documentation", "/analytics",
-  "/resume-generated", "/resume-comparison", "/pricing",
+  "/user-profile", "/help-center",
+  "/pricing",
 ];
 const DEFAULT_WIDTHS = [320, 360, 375, 390, 414, 430, 568, 768, 1024, 1440];
 
