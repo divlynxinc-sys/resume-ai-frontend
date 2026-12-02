@@ -11,6 +11,8 @@ export interface UserProfile {
   portfolio_url: string | null;
   credits_remaining: number;
   onboarding_completed?: boolean;
+  has_password?: boolean;
+  google_linked?: boolean;
 }
 
 export interface UpdateProfilePayload {

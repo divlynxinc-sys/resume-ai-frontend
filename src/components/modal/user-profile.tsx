@@ -1,6 +1,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SiteNavbar from "../layout/site-navbar";
+import DeleteAccountDialog from "../account/delete-account-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { profileService, settingsService } from "@/services";
@@ -51,7 +52,7 @@ export default function UserProfileScreen() {
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
     profileService.getMe()
@@ -76,18 +77,6 @@ export default function UserProfileScreen() {
     } finally {
       setSaving(false);
       setTimeout(() => setSaveMsg(null), 3000);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!window.confirm("Permanently delete your account and all data? This cannot be undone.")) return;
-    setDeleting(true);
-    try {
-      await settingsService.deleteAccount();
-      await logout();
-      navigate("/login");
-    } catch {
-      setDeleting(false);
     }
   };
 
@@ -195,16 +184,16 @@ export default function UserProfileScreen() {
                 <div className="text-white/70 text-sm">Permanently delete your account and all data.</div>
               </div>
               <button
-                onClick={handleDelete}
-                disabled={deleting}
+                onClick={() => setConfirmingDelete(true)}
                 className="px-4 py-2 rounded-md bg-red-600 hover:bg-red-500 text-white text-sm font-medium disabled:opacity-60"
               >
-                {deleting ? "Deleting…" : "Delete"}
+                Delete
               </button>
             </div>
           </div>
         </section>
       </main>
+      {confirmingDelete && <DeleteAccountDialog onClose={() => setConfirmingDelete(false)} />}
     </div>
   );
 }
