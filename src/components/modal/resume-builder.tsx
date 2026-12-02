@@ -1429,7 +1429,10 @@ export default function ResumeBuilderScreen() {
       if ((err as { status?: number } | null)?.status === 409) setConflict(true);
       else {
         console.error(err);
-        showToast(`${SECTION_LABELS[tab]} was not saved. Your edits are still here.`, "error");
+        // A 422 names the field that is too long or malformed; without it the user cannot fix it.
+        const { status, message } = (err ?? {}) as { status?: number; message?: string };
+        const reason = status === 422 && message ? `: ${message}.` : ".";
+        showToast(`${SECTION_LABELS[tab]} was not saved${reason} Your edits are still here.`, "error");
       }
       return false;
     } finally {
