@@ -1652,7 +1652,7 @@ export default function ResumeBuilderScreen() {
                   color: "var(--app-fg-muted)",
                   border: "1px solid var(--app-border-strong)",
                 }}
-                onClick={() => { setUploadModalOpen(false); setSelectedFile(null); setUploadError(null); handleStartScratch(); }}
+                onClick={() => { setUploadModalOpen(false); setSelectedFile(null); setUploadError(null); setStartModalOpen(true); }}
               >
                 Cancel
               </button>
