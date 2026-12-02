@@ -176,10 +176,23 @@ const PAGINATION_CSS = `
 .resume-root li, .resume-root .bullet-row, .resume-root .skill-row { break-inside: avoid; page-break-inside: avoid; }
 .resume-root .skill-group-label { break-after: avoid; page-break-after: avoid; }`;
 
+/**
+ * Long unbroken text (a URL, a skill, a name) must wrap instead of leaving the page.
+ * Dates keep to one line unless they would take most of the row.
+ */
+const WRAP_CSS = `
+.resume-root { overflow-wrap: anywhere; }
+.resume-root .ci-item, .resume-root .mm-ci-item { white-space: normal; max-width: 100%; }
+.resume-root .exp-dates, .resume-root .edu-year { white-space: normal; flex-shrink: 0; max-width: 45%; }
+.resume-root .exp-meta-row { display: flex; justify-content: space-between; align-items: baseline; }
+.resume-root .exp-company { min-width: 0; }
+.resume-root .exp-date { white-space: normal; flex-shrink: 0; max-width: 55%; text-align: right; }
+.resume-root .skill-cat { max-width: 40%; }`;
+
 /** Apply both transforms — call from renderTemplate so every template benefits */
 export function applyResumeRootScoping(html: string): string {
   return wrapBodyInResumeRoot(
     html.replace(/<style([^>]*)>([\s\S]*?)<\/style>/gi, (_m, attrs: string, css: string) =>
-      `<style${attrs}>${scopeCssToResumeRoot(css)}\n${PAGINATION_CSS}</style>`),
+      `<style${attrs}>${scopeCssToResumeRoot(css)}\n${PAGINATION_CSS}\n${WRAP_CSS}</style>`),
   );
 }
