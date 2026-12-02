@@ -58,6 +58,7 @@ export function creativeBold(data: TemplateInput): string {
     .exp-header { display: flex; justify-content: space-between; align-items: baseline; }
     .exp-role { font-weight: 700; font-size: 10.5pt; color: #0f172a; }
     .exp-dates { font-size: 8.5pt; color: #64748b; background: ${ACCENT_LIGHT}; padding: 1px 8px; border-radius: 3px; }
+    .exp-dates:empty { display: none; }
     .exp-company { font-size: 9.5pt; color: #475569; margin-bottom: 3px; }
     ul { padding-left: 18px; margin: 3px 0 0; }
     li { margin-bottom: 2px; font-size: 9.5pt; }

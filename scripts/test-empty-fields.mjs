@@ -51,6 +51,9 @@ try {
       assert.ok(bare.text.toLowerCase().includes(kept.toLowerCase()), `${slug}: lost "${kept}"`);
     }
     check(slug, bare, "undated");
+    const painted = await page.evaluate(() => [...document.querySelectorAll(".exp-dates, .exp-date, .edu-year")]
+      .filter((e) => !e.textContent.trim() && e.getBoundingClientRect().width > 0 && getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)").length);
+    assert.equal(painted, 0, `${slug}: empty date badge is drawn`);
 
     const dated = await blocks(slug, resume(
       [role({ role: "Dev", company: "Co", startDate: "2022-03" }), role({ role: "Old", company: "Co", endDate: "2019-12" }), role({ role: "Mid", company: "Co", startDate: "2018", endDate: "2020" })],
