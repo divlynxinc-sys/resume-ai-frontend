@@ -7,6 +7,7 @@ const { outputFiles: [bundle] } = await build({
     contents: [
       'export * from "./src/components/modal/resume-builder.helpers";',
       'export { resumeContentToTemplateInput } from "./src/lib/resume-export";',
+      'export { linkParts } from "./src/lib/resume-templates/utils";',
     ].join("\n"),
     resolveDir: fileURLToPath(new URL("../", import.meta.url)),
   },
@@ -15,12 +16,15 @@ const { outputFiles: [bundle] } = await build({
   format: "esm",
   write: false,
 });
-const { blankResume, mapContentToLocal, projectSectionsToApi, resumeContentToTemplateInput, toTemplateInput } =
+const { blankResume, linkParts, mapContentToLocal, projectSectionsToApi, resumeContentToTemplateInput, toTemplateInput } =
   await import("data:text/javascript;base64," + Buffer.from(bundle.contents).toString("base64"));
 
 const section = { title: "Portfolio Website", content: "• Published a portfolio",
   link: "https://example.com/work", linkLabel: "View work" };
 const core = { info: {}, experience: [], education: [], summary: "", skills: [], job_description: {} };
+assert.equal(linkParts("https://example.com:8443/project").href, "https://example.com:8443/project");
+assert.equal(linkParts("example.com:8443/project"), null);
+assert.equal(linkParts("https://example.com/my project"), null);
 const legacy = { ...core, custom: { sections: [section], projects: [] } };
 assert.deepEqual(mapContentToLocal(legacy, blankResume).customSections, [section]);
 

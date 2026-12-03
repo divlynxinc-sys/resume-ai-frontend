@@ -50,7 +50,11 @@ export function linkParts(
 ): { href: string; text: string } | null {
   if (!link) return null;
   const url = (typeof link === 'string' ? link : link.url || '').trim();
-  if (!url || /[\u0000-\u0020\u007f]/.test(url)) return null;
+  if (!url) return null;
+  for (let index = 0; index < url.length; index += 1) {
+    const code = url.charCodeAt(index);
+    if (code <= 32 || code === 127) return null;
+  }
   const label = (typeof link === 'string' ? '' : (link.label || '')).trim();
   if (/^mailto:/i.test(url)) return { href: url, text: label || url };
   if (/^[a-z][\w+.-]*:/i.test(url) && !/^https?:\/\//i.test(url)) return null;
