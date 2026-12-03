@@ -16,6 +16,7 @@ const dialog = (page) => page.evaluate(() => {
   };
 });
 const deletes = (calls) => calls.filter((c) => c.method === "DELETE" && c.path === "/settings/account");
+const google = { googleCredential: "fresh-google-token" };
 
 await withApp(
   (method, path, _url, request) => {
@@ -51,6 +52,7 @@ await withApp(
     assert.equal(new URL(page.url()).pathname, "/login");
     assert.equal(await page.evaluate(() => localStorage.getItem("accessToken")), null);
   },
+  google,
 );
 
 await withApp(
@@ -61,10 +63,6 @@ await withApp(
   async ({ page, go, calls, sleep }) => {
     await go("/account");
     await page.waitForFunction(() => window.google?.accounts?.oauth2, { timeout: 20000 });
-    // Stand in for Google's popup: the confirmation returns an access token at once.
-    await page.evaluate(() => {
-      window.google.accounts.oauth2.initTokenClient = (config) => ({ requestAccessToken: () => config.callback({ access_token: "fresh-google-token" }) });
-    });
     await open(page);
     await sleep(500);
     const d = await dialog(page);
@@ -75,5 +73,20 @@ await withApp(
     assert.deepEqual(JSON.parse(deletes(calls).at(-1).body), { google_credential: "fresh-google-token" });
     assert.equal(new URL(page.url()).pathname, "/login");
   },
+  google,
 );
-console.log("PASS account deletion asks the owner to confirm");
+await withApp(
+  (_method, path) => {
+    if (path === "/profile/me") return { body: { ...me, has_password: false, google_linked: false } };
+  },
+  async ({ page, go, calls }) => {
+    await go("/account");
+    await open(page);
+    await page.waitForSelector('[role="dialog"] a[href="mailto:support@jobsynk.ai"]');
+    const d = await dialog(page);
+    assert.deepEqual([d.password, d.google, d.submitDisabled], [false, false, null]);
+    assert.equal(deletes(calls).length, 0);
+  },
+  google,
+);
+console.log("PASS accounts use available proofs or receive a support path without deleting");

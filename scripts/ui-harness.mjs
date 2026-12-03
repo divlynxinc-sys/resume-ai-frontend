@@ -21,7 +21,7 @@ const DEFAULTS = {
  * `api(method, path, url, request)` returns `{status, body}` or undefined for the default.
  * `run` receives helpers; every API call is recorded in `calls`.
  */
-export async function withApp(api, run) {
+export async function withApp(api, run, { googleCredential } = {}) {
   const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
   try {
     const page = await browser.newPage();
@@ -36,6 +36,10 @@ export async function withApp(api, run) {
     await page.setRequestInterception(true);
     page.on("request", async (request) => {
       const url = new URL(request.url());
+      if (googleCredential && url.origin === "https://accounts.google.com" && url.pathname === "/gsi/client") {
+        return request.respond({ status: 200, contentType: "text/javascript", body:
+          `window.google = { accounts: { oauth2: { initTokenClient: ({ callback }) => ({ requestAccessToken: () => callback({ access_token: ${JSON.stringify(googleCredential)} }) }) } } };` });
+      }
       if (/googlesyndication|doubleclick|challenges\.cloudflare/.test(url.host)) return request.abort();
       if (!url.pathname.startsWith("/api/")) return request.continue();
       const method = request.method();

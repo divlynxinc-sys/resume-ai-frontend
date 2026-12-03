@@ -5,6 +5,21 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "@/contexts/AuthContext";
 import { settingsService, type DeleteAccountProof } from "@/services/settings";
 
+function GoogleDeleteButton({ busy, onProof, onError }: { busy: boolean; onProof: (proof: DeleteAccountProof) => void; onError: (message: string) => void }) {
+  const confirm = useGoogleLogin({
+    prompt: "select_account",
+    onSuccess: (token) => onProof({ google_credential: token.access_token }),
+    onError: () => onError("Google confirmation was not completed."),
+    onNonOAuthError: () => onError("Google confirmation was not completed."),
+  });
+  return (
+    <button type="button" disabled={busy} onClick={() => confirm()}
+      className="mt-4 w-full rounded-lg border border-[var(--app-border-strong)] px-4 py-2.5 text-sm font-medium disabled:opacity-60">
+      Confirm with Google and delete
+    </button>
+  );
+}
+
 /** Deleting is irreversible, so the owner confirms with their password or with Google. */
 export default function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
@@ -14,7 +29,7 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
   const [error, setError] = useState<string | null>(null);
 
   const showPassword = user?.has_password !== false;
-  const showGoogle = user?.google_linked === true;
+  const showGoogle = user?.google_linked === true && Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 
   const remove = async (proof: DeleteAccountProof) => {
     setBusy(true);
@@ -30,13 +45,6 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
     navigate("/login");
   };
 
-  const confirmWithGoogle = useGoogleLogin({
-    prompt: "select_account",
-    onSuccess: (token) => remove({ google_credential: token.access_token }),
-    onError: () => setError("Google confirmation was not completed."),
-    onNonOAuthError: () => setError("Google confirmation was not completed."),
-  });
-
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgba(26,26,26,0.35)] p-4 backdrop-blur-[2px]">
       <form
@@ -46,13 +54,18 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
         className="w-full max-w-md rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 text-[var(--app-fg)] shadow-[var(--shadow-pop)]"
         onSubmit={(e) => {
           e.preventDefault();
-          if (showPassword && !busy) remove({ password });
+          if (showPassword && password && !busy) remove({ password });
         }}
       >
         <h3 id="delete-account-title" className="font-display text-2xl font-light tracking-tight">Delete account?</h3>
         <p className="mt-4 text-sm leading-relaxed text-[var(--app-fg-muted)]">
           This permanently deletes your account and account data. This action cannot be undone.
         </p>
+        {!showPassword && !showGoogle && (
+          <p role="alert" className="mt-4 text-sm">
+            No supported confirmation method is available for your account. <a href="mailto:support@jobsynk.ai" className="underline">Contact support</a> for help deleting your account.
+          </p>
+        )}
         {showPassword && (
           <label className="mt-4 block text-sm">
             Enter your password to confirm
@@ -66,16 +79,7 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
             />
           </label>
         )}
-        {showGoogle && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => confirmWithGoogle()}
-            className="mt-4 w-full rounded-lg border border-[var(--app-border-strong)] px-4 py-2.5 text-sm font-medium disabled:opacity-60"
-          >
-            Confirm with Google and delete
-          </button>
-        )}
+        {showGoogle && <GoogleDeleteButton busy={busy} onProof={remove} onError={setError} />}
         {error && <p role="alert" className="mt-3 text-sm text-rose-500">{error}</p>}
         <div className="mt-6 flex justify-end gap-3">
           <button
@@ -89,7 +93,7 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
           {showPassword && (
             <button
               type="submit"
-              disabled={busy || (user?.has_password === true && !password)}
+              disabled={busy || !password}
               className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Deleting..." : "Delete Account"}

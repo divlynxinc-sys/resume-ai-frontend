@@ -2,7 +2,6 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import SiteNavbar from "../layout/site-navbar";
 import DeleteAccountDialog from "../account/delete-account-dialog";
-import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { profileService, settingsService } from "@/services";
 import type { AccountSummary } from "@/services/settings";
@@ -44,7 +43,6 @@ function LabeledInput({
 
 export default function UserProfileScreen() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
   const { theme, setTheme } = useTheme();
 
   const [name, setName] = useState("");
