@@ -18,6 +18,7 @@ interface AuthContextValue {
   signup: (name: string, email: string, password: string) => Promise<void>;
   googleLogin: (credential: string, turnstileToken: string) => Promise<{ is_new_user: boolean }>;
   logout: () => Promise<void>;
+  logoutEverywhere: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
   clearLocalSession: () => void;
   refreshUser: () => Promise<void>;
@@ -90,19 +91,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser((current) => current?.id === profile.id ? profile : current);
   };
 
-  const logout = async () => {
-    try {
-      await authService.logoutAll();
-    } catch {
-      // ignore – still clear local state
-    }
+  const forgetSession = () => {
     clearLocalSession();
     sessionStorage.clear();
   };
 
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // ignore – still clear local state
+    }
+    forgetSession();
+  };
+
+  // Unlike logout, a failure here must surface: the user relies on other devices being signed out.
+  const logoutEverywhere = async () => {
+    await authService.logoutAll();
+    forgetSession();
+  };
+
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isAuthenticated: !!user, login, signup, googleLogin, logout, clearLocalSession, refreshUser, completeOnboarding }}
+      value={{ user, isLoading, isAuthenticated: !!user, login, signup, googleLogin, logout, logoutEverywhere, clearLocalSession, refreshUser, completeOnboarding }}
     >
       {children}
     </AuthContext.Provider>

@@ -157,7 +157,7 @@ function Modal({
 
 export default function AccountManagementScreen() {
   const navigate = useNavigate();
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout, logoutEverywhere, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
 
@@ -347,6 +347,15 @@ export default function AccountManagementScreen() {
       showToast("Export failed. Please try again.", "error");
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleLogoutEverywhere = async () => {
+    try {
+      await logoutEverywhere();
+      navigate("/login");
+    } catch {
+      showToast("Could not sign out your other devices. Please try again.", "error");
     }
   };
 
@@ -567,6 +576,7 @@ export default function AccountManagementScreen() {
                     {exporting ? "Exporting..." : "Export My Data"}
                   </span>
                 </SecondaryButton>
+                <SecondaryButton onClick={handleLogoutEverywhere}>Sign out of all devices</SecondaryButton>
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(true)}
