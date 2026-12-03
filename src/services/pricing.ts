@@ -18,6 +18,16 @@ export interface PolarCheckoutResponse {
   checkout_id: string;
 }
 
+export interface CheckoutOffer {
+  percent_off: number;
+  ends_at: string | null;
+}
+
+export interface PricingCatalog {
+  plans: PricingPlan[];
+  offers: Record<string, CheckoutOffer>;
+}
+
 export interface PolarSyncResponse {
   synced: boolean;
   current_plan: string | null;
@@ -61,6 +71,8 @@ export interface PolarPortalResponse {
 }
 
 export const pricingService = {
+  getCatalog: () => api.get<PricingCatalog>("/pricing/catalog"),
+
   listPlans: (activeOnly = true) =>
     api.get<PricingPlan[]>(`/pricing/plans?active_only=${activeOnly}`),
 

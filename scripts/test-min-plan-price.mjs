@@ -1,41 +1,47 @@
-// Round 2 item #8: wrong "plans start at" price.
-//
-// Static source check: the upsell popup/banner's minimum price must come
-// from the same static list pricing.tsx renders, not an independent
-// computation (previously: GET /pricing/plans, which also returns retired
-// legacy plans still marked active, picking the wrong minimum).
-import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
-const planContext = readFileSync(new URL("../src/contexts/PlanContext.tsx", import.meta.url), "utf8");
-const pricing = readFileSync(new URL("../src/components/modal/pricing.tsx", import.meta.url), "utf8");
+const { outputFiles: [bundle] } = await build({
+  stdin: {
+    contents: [
+      'export * from "./src/lib/plan-prices";',
+      'export * from "./src/lib/launch-offer";',
+    ].join("\n"),
+    resolveDir: fileURLToPath(new URL("../", import.meta.url)),
+  },
+  bundle: true,
+  format: "esm",
+  write: false,
+});
+const { currentCheckoutOffer, minPaidPlanPrice, paidPlanPrice, pricingPreviewRemaining, pricingPreviewStart } =
+  await import("data:text/javascript;base64," + Buffer.from(bundle.contents).toString("base64"));
 
-let failed = false;
+const catalog = { plans: [
+  { slug: "monthly", price: 29.99 },
+  { slug: "weekly", price: 13.49 },
+  { slug: "starter", price: 9.99 },
+] };
+assert.equal(paidPlanPrice("weekly", catalog), 13.49);
+assert.equal(minPaidPlanPrice(catalog), 13.49);
+assert.equal(minPaidPlanPrice({ plans: [{ slug: "monthly", price: 29.99 }] }), 29.99);
+assert.equal(minPaidPlanPrice({ plans: [] }), null);
+assert.equal(minPaidPlanPrice(null), 12.99);
 
-function check(label, cond) {
-  console.log(`${cond ? "PASS" : "FAIL"}  ${label}`);
-  if (!cond) failed = true;
-}
-
-check(
-  "PlanContext imports the shared PLAN_PRICES list",
-  planContext.includes('from "@/lib/plan-prices"') && planContext.includes("PLAN_PRICES"),
-);
-check(
-  "PlanContext no longer derives the minimum from GET /pricing/plans",
-  !planContext.includes("pricingService\n      .listPlans()") && !/fetchMinPlanPrice[\s\S]{0,200}listPlans/.test(planContext),
-);
-check(
-  "pricing.tsx builds its displayed prices from the same shared list",
-  pricing.includes('from "@/lib/plan-prices"') &&
-    pricing.includes("PLAN_PRICES.weekly") &&
-    pricing.includes("PLAN_PRICES.monthly") &&
-    pricing.includes("PLAN_PRICES.three_months"),
-);
-
-const sharedList = readFileSync(new URL("../src/lib/plan-prices.ts", import.meta.url), "utf8");
-const prices = [...sharedList.matchAll(/(weekly|monthly|three_months):\s*([\d.]+)/g)].map(([, slug, v]) => [slug, Number(v)]);
-check("the shared list has exactly the three real plans", prices.length === 3);
-check("weekly is the cheapest of the three (matches the pricing page order)",
-  Math.min(...prices.map(([, v]) => v)) === (prices.find(([s]) => s === "weekly") || [])[1]);
-
-process.exit(failed ? 1 : 0);
+const day = 24 * 60 * 60 * 1000;
+const start = Date.UTC(2026, 11, 4);
+const entries = new Map();
+const storage = {
+  getItem: (key) => entries.get(key) ?? null,
+  setItem: (key, value) => entries.set(key, value),
+};
+assert.equal(pricingPreviewStart(start, () => storage), start);
+assert.equal(pricingPreviewStart(start + 2 * day, () => storage), start);
+assert.equal(pricingPreviewRemaining(start, start), 7 * day);
+assert.equal(pricingPreviewRemaining(start + 3 * day, start), 4 * day);
+assert.equal(pricingPreviewRemaining(start + 4 * day, start), 7 * day);
+assert.equal(pricingPreviewRemaining(start + 9 * day, start), 6 * day);
+assert.equal(currentCheckoutOffer({ percent_off: 50, ends_at: null }, start).percent_off, 50);
+assert.equal(currentCheckoutOffer({ percent_off: 50, ends_at: new Date(start).toISOString() }, start), undefined);
+assert.equal(currentCheckoutOffer(undefined, start), undefined);
+console.log("PASS shared catalog prices, legacy exclusion, reload-safe preview, and Polar offer expiry");
