@@ -352,7 +352,9 @@ export default function MyResumesScreen() {
 
   const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [listError, setListError] = useState("");
+  const [firstPageFailed, setFirstPageFailed] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  const [listAttempt, setListAttempt] = useState(0);
   const query = searchQuery.trim();
   const activeQuery = useRef(query);
 
@@ -366,10 +368,11 @@ export default function MyResumesScreen() {
           if (cancelled) return;
           setResumes(data.items.map(toResumeItem));
           setTotal(data.total);
-          setListError("");
+          setFirstPageFailed(false);
+          setLoadMoreFailed(false);
         })
         .catch(() => {
-          if (!cancelled) setListError("Could not load your resumes. Please try again.");
+          if (!cancelled) setFirstPageFailed(true);
         })
         .finally(() => { if (!cancelled) setLoading(false); });
     }, query ? 300 : 0);
@@ -377,7 +380,7 @@ export default function MyResumesScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, listAttempt]);
 
   const loadMore = async () => {
     setLoadingMore(true);
@@ -389,9 +392,9 @@ export default function MyResumesScreen() {
         return [...prev, ...data.items.map(toResumeItem).filter((r) => !seen.has(r.id))];
       });
       setTotal(data.total);
-      setListError("");
+      setLoadMoreFailed(false);
     } catch {
-      setListError("Could not load more resumes. Please try again.");
+      if (activeQuery.current === query) setLoadMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
@@ -554,7 +557,7 @@ export default function MyResumesScreen() {
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
                   Resume library
-                  {!loading && hasResumes ? (
+                  {!loading && !firstPageFailed && hasResumes ? (
                     <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] tracking-normal text-[var(--accent-text)]">{total}</span>
                   ) : null}
                 </div>
@@ -602,6 +605,20 @@ export default function MyResumesScreen() {
                     </div>
                   ))}
                 </div>
+              ) : firstPageFailed ? (
+                <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 text-center">
+                  <p role="alert" className="text-sm text-[var(--tone-reject)]">Could not load your resumes.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoading(true);
+                      setListAttempt((attempt) => attempt + 1);
+                    }}
+                    className="mt-4 text-sm text-[var(--accent-text)] hover:text-[var(--accent-hover)]"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : !hasResumes ? (
                 <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 sm:p-6 grid justify-items-center items-start min-h-[320px]">
                   <EmptyState />
@@ -636,8 +653,8 @@ export default function MyResumesScreen() {
                   ))}
                 </div>
               )}
-              {listError && <p role="alert" className="mt-4 text-center text-sm text-[var(--tone-reject)]">{listError}</p>}
-              {!loading && resumes.length < total && (
+              {!firstPageFailed && loadMoreFailed && <p role="alert" className="mt-4 text-center text-sm text-[var(--tone-reject)]">Could not load more resumes. Please try again.</p>}
+              {!loading && !firstPageFailed && resumes.length < total && (
                 <div className="mt-8 flex justify-center">
                   <button
                     type="button"
