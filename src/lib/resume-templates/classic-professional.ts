@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, linkParts } from './utils';
+import { formatDate, dateRange, esc, linkParts, degreeText, joinText } from './utils';
 
 /**
  * Template 2 — Classic Professional
@@ -115,7 +115,7 @@ export function classicProfessional(data: TemplateInput): string {
             <span class="exp-dates">${dateRange(exp.startDate, exp.endDate)}</span>
           </div>
           <!-- resume.experiences[].company, .location -->
-          <div class="exp-company">${esc(exp.company)}${exp.location ? ', ' + esc(exp.location) : ''}</div>
+          <div class="exp-company">${joinText(', ', exp.company, exp.location)}</div>
           <!-- resume.experiences[].bullets[] -->
           <ul>${exp.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
         </div>
@@ -130,12 +130,12 @@ export function classicProfessional(data: TemplateInput): string {
         <div class="edu-block">
           <div class="edu-top">
             <!-- resume.education[].degree, .field -->
-            <span class="edu-degree">${esc(edu.degree)} in ${esc(edu.field)}</span>
+            <span class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</span>
             <!-- resume.education[].endDate -->
-            <span class="edu-year">${formatDate(edu.endDate)}</span>
+            <span class="edu-year">${esc(formatDate(edu.endDate))}</span>
           </div>
           <!-- resume.education[].school, .location -->
-          <div class="edu-school">${esc(edu.school)}${edu.location ? ', ' + esc(edu.location) : ''}</div>
+          <div class="edu-school">${joinText(', ', edu.school, edu.location)}</div>
         </div>
       `).join('')}
     </div>

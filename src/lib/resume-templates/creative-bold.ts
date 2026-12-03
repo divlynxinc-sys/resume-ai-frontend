@@ -1,5 +1,5 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, linkParts } from './utils';
+import { formatDate, dateRange, esc, linkParts, degreeText, joinText } from './utils';
 
 /**
  * Template 5 — Creative Bold Design
@@ -58,6 +58,7 @@ export function creativeBold(data: TemplateInput): string {
     .exp-header { display: flex; justify-content: space-between; align-items: baseline; }
     .exp-role { font-weight: 700; font-size: 10.5pt; color: #0f172a; }
     .exp-dates { font-size: 8.5pt; color: #64748b; background: ${ACCENT_LIGHT}; padding: 1px 8px; border-radius: 3px; }
+    .exp-dates:empty { display: none; }
     .exp-company { font-size: 9.5pt; color: #475569; margin-bottom: 3px; }
     ul { padding-left: 18px; margin: 3px 0 0; }
     li { margin-bottom: 2px; font-size: 9.5pt; }
@@ -134,7 +135,7 @@ export function creativeBold(data: TemplateInput): string {
             <span class="exp-dates">${dateRange(exp.startDate, exp.endDate)}</span>
           </div>
           <!-- resume.experiences[].company, .location -->
-          <div class="exp-company">${esc(exp.company)}${exp.location ? ' · ' + esc(exp.location) : ''}</div>
+          <div class="exp-company">${joinText(' · ', exp.company, exp.location)}</div>
           <!-- resume.experiences[].bullets[] -->
           <ul>${exp.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
         </div>
@@ -166,12 +167,12 @@ export function creativeBold(data: TemplateInput): string {
         <div class="edu-block">
           <div class="edu-header">
             <!-- resume.education[].degree, .field -->
-            <span class="edu-degree">${esc(edu.degree)} in ${esc(edu.field)}</span>
+            <span class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</span>
             <!-- resume.education[].endDate -->
-            <span class="edu-year">${formatDate(edu.endDate)}</span>
+            <span class="edu-year">${esc(formatDate(edu.endDate))}</span>
           </div>
           <!-- resume.education[].school, .location -->
-          <div class="edu-school">${esc(edu.school)}${edu.location ? ', ' + esc(edu.location) : ''}</div>
+          <div class="edu-school">${joinText(', ', edu.school, edu.location)}</div>
         </div>
       `).join('')}
     </div>

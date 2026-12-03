@@ -1,5 +1,8 @@
 import type { TemplateInput } from './types';
-import { formatDate, dateRange, esc, renderIf, linkParts } from './utils';
+import { formatDate, dateRange, esc, renderIf, linkParts, degreeText, joinText } from './utils';
+
+/** "— rest" after a leading part; no dash when either side is empty. */
+const afterDash = (lead: string | undefined, rest: string) => (rest && lead?.trim() ? `— ${rest}` : rest);
 
 /**
  * Template 4 — Compact Single-Column
@@ -92,7 +95,7 @@ export function compactSingleColumn(data: TemplateInput): string {
         <div class="exp-block">
           <div class="exp-line">
             <!-- resume.experiences[].role, .company -->
-            <span><span class="exp-role">${esc(exp.role)}</span> <span class="exp-company">— ${esc(exp.company)}${exp.location ? ', ' + esc(exp.location) : ''}</span></span>
+            <span><span class="exp-role">${esc(exp.role)}</span> <span class="exp-company">${afterDash(exp.role, joinText(', ', exp.company, exp.location))}</span></span>
             <!-- resume.experiences[].startDate, .endDate -->
             <span class="exp-dates">${dateRange(exp.startDate, exp.endDate)}</span>
           </div>
@@ -125,9 +128,9 @@ export function compactSingleColumn(data: TemplateInput): string {
         <div class="edu-block">
           <div class="edu-line">
             <!-- resume.education[].degree, .field, .school -->
-            <span><span class="edu-degree">${esc(edu.degree)} in ${esc(edu.field)}</span> <span class="edu-school">— ${esc(edu.school)}${edu.location ? ', ' + esc(edu.location) : ''}</span></span>
+            <span><span class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</span> <span class="edu-school">${afterDash(degreeText(edu.degree, edu.field), joinText(', ', edu.school, edu.location))}</span></span>
             <!-- resume.education[].endDate -->
-            <span class="edu-year">${formatDate(edu.endDate)}</span>
+            <span class="edu-year">${esc(formatDate(edu.endDate))}</span>
           </div>
         </div>
       `).join('')}

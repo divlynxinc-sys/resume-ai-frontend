@@ -5,8 +5,8 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  * Returns "Present" for falsy input.
  */
 export function formatDate(value: string | undefined | null): string {
-  if (!value) return 'Present';
-  const trimmed = value.trim();
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return '';
   // Year-only: "2025"
   if (/^\d{4}$/.test(trimmed)) return trimmed;
   // "YYYY-MM"
@@ -19,9 +19,30 @@ export function formatDate(value: string | undefined | null): string {
   return trimmed;
 }
 
-/** "startDate – endDate" with endDate defaulting to "Present" */
+/**
+ * "start – end". Empty dates are left out; only a start with no end reads "Present".
+ * Pass already formatted dates.
+ */
+export function joinRange(start: string, end: string, separator: string): string {
+  if (!start) return end;
+  return `${start}${separator}${end || 'Present'}`;
+}
+
 export function dateRange(startDate: string, endDate?: string): string {
-  return `${formatDate(startDate)} – ${formatDate(endDate)}`;
+  return esc(joinRange(formatDate(startDate), formatDate(endDate), ' – '));
+}
+
+/** "degree in field", or whichever of the two exists. */
+export function degreeText(degree?: string, field?: string): string {
+  const d = (degree ?? '').trim();
+  const f = (field ?? '').trim();
+  if (!d || !f) return d || f;
+  return d.toLowerCase().includes(f.toLowerCase()) ? d : `${d} in ${f}`;
+}
+
+/** The non-empty parts, escaped and joined, so no separator is left dangling. */
+export function joinText(separator: string, ...parts: (string | undefined | null)[]): string {
+  return parts.map((p) => (p ?? '').trim()).filter(Boolean).map(esc).join(separator);
 }
 
 /** HTML-escape user content to prevent XSS */
