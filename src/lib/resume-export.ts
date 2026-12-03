@@ -1,6 +1,6 @@
 import type { ResumeContent } from "@/services/resume";
 import { renderTemplate, type TemplateInput } from "@/lib/resume-templates";
-import { apiRequestBlob } from "@/lib/api";
+import { apiRequestBlob, BlobRateLimitError } from "@/lib/api";
 import { FREE_TEMPLATE_SLUG } from "@/lib/template-access";
 
 function record(value: unknown): Record<string, unknown> {
@@ -139,8 +139,26 @@ function saveBlob(blob: Blob, filename: string): void {
  * annotations, and proper CSS pagination (`@page`, `page-break-inside: avoid`).
  */
 export async function downloadResumeHtmlAsPdf(html: string, filename: string): Promise<void> {
-  const blob = await apiRequestBlob("/resumes/export/pdf", { html, filename });
+  const blob = await renderResumePdf(html, filename);
   saveBlob(blob, filename);
+}
+
+let latestPdf: { html: string; result: Promise<Blob> } | null = null;
+let pdfRateLimit: BlobRateLimitError | null = null;
+
+/** The exact PDF a download would produce. Reuses the last one for unchanged content,
+ *  because exports are rate limited. */
+export async function renderResumePdf(html: string, filename = "preview.pdf"): Promise<Blob> {
+  if (latestPdf?.html === html) return latestPdf.result;
+  if (pdfRateLimit && pdfRateLimit.retryAt > Date.now()) throw pdfRateLimit;
+
+  const result = apiRequestBlob("/resumes/export/pdf", { html, filename }).catch((error: unknown) => {
+    if (latestPdf?.result === result) latestPdf = null;
+    if (error instanceof BlobRateLimitError) pdfRateLimit = error;
+    throw error;
+  });
+  latestPdf = { html, result };
+  return result;
 }
 
 /**

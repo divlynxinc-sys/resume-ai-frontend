@@ -40,7 +40,8 @@ function extensionOf(name: string): string {
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
 }
 
-async function extractPdf(file: File): Promise<ExtractResult> {
+/** PDF.js and its worker, loaded on first use. */
+export async function loadPdfjs() {
   // Use PDF.js's compatibility build here rather than the modern build. Mobile
   // browsers and in-app WebViews can lag on features such as
   // Promise.withResolvers; the legacy bundle supplies the required polyfills.
@@ -50,6 +51,11 @@ async function extractPdf(file: File): Promise<ExtractResult> {
     import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+  return pdfjs;
+}
+
+async function extractPdf(file: File): Promise<ExtractResult> {
+  const pdfjs = await loadPdfjs();
 
   const buffer = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buffer }).promise;

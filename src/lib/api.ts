@@ -276,17 +276,35 @@ export async function apiRequestBlob(path: string, body: unknown, options: Reque
 
   if (!res.ok) {
     let detail = `Export failed (${res.status})`;
+    let bodyRetryAt = NaN;
     try {
       const data = await res.json();
       if (typeof data?.detail === "string") detail = data.detail;
       else if (data?.detail?.message) detail = data.detail.message;
+      if (typeof data?.detail?.retry_at === "string") bodyRetryAt = Date.parse(data.detail.retry_at);
     } catch {
       /* non-JSON error body */
+    }
+    if (res.status === 429) {
+      const now = Date.now();
+      const header = res.headers.get("Retry-After") ?? "";
+      const headerRetryAt = /^\d+$/.test(header) ? now + Number(header) * 1000 : Date.parse(header);
+      const retryAt = [headerRetryAt, bodyRetryAt].find((value) => Number.isFinite(value) && value > now);
+      throw new BlobRateLimitError(detail, retryAt ?? now + 5000);
     }
     throw new Error(detail);
   }
 
   return res.blob();
+}
+
+export class BlobRateLimitError extends Error {
+  readonly retryAt: number;
+
+  constructor(message: string, retryAt: number) {
+    super(message);
+    this.retryAt = retryAt;
+  }
 }
 
 const api = {
