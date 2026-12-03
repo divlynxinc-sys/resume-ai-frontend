@@ -86,6 +86,9 @@ await withApp(
     const d = await dialog(page);
     assert.deepEqual([d.password, d.google, d.submitDisabled], [false, false, null]);
     assert.equal(deletes(calls).length, 0);
+    await page.click('[role="dialog"] a[href="/forgot-password"]');
+    await page.waitForSelector('#forgot-password-email');
+    assert.equal(new URL(page.url()).pathname, "/forgot-password");
   },
   google,
 );

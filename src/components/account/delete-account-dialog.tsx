@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "@/contexts/AuthContext";
 import { settingsService, type DeleteAccountProof } from "@/services/settings";
@@ -63,7 +63,7 @@ export default function DeleteAccountDialog({ onClose }: { onClose: () => void }
         </p>
         {!showPassword && !showGoogle && (
           <p role="alert" className="mt-4 text-sm">
-            No supported confirmation method is available for your account. <a href="mailto:support@jobsynk.ai" className="underline">Contact support</a> for help deleting your account.
+            No supported confirmation method is available for your account. <Link to="/forgot-password" className="underline">Set a password by email</Link> and return here to confirm deletion. If you cannot access that email, <a href="mailto:support@jobsynk.ai" className="underline">contact support</a>.
           </p>
         )}
         {showPassword && (
