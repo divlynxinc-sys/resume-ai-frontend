@@ -20,7 +20,11 @@ await withApp(
   async (method, path, url, request) => {
     if (path === "/resumes/7") return { body: resume };
     if (path !== "/resumes/export/pdf") return;
-    if (fail) return { status: 429, body: { detail: { message: "Too many exports. Please wait a moment and try again." } } };
+    if (fail) {
+      await request.respond({ status: 429, headers: { "Retry-After": "3" }, contentType: "application/json",
+        body: JSON.stringify({ detail: { message: "Too many exports. Please wait a moment and try again." } }) });
+      return new Promise(() => {});
+    }
     await request.respond({ status: 200, contentType: "application/pdf", body: pdf(3) });
     return new Promise(() => {}); // already answered with binary
   },
@@ -28,9 +32,11 @@ await withApp(
     const exports = () => calls.filter((c) => c.path === "/resumes/export/pdf").length;
     await go("/resumes?id=7");
     await click("View all pages");
-    await sleep(1500);
+    await page.waitForSelector('[role="alert"] button:disabled');
     assert.match(await text(), /Too many exports/);
+    assert.equal(exports(), 1);
     fail = false;
+    await page.waitForSelector('[role="alert"] button:enabled');
     await click("Try again");
     await page.waitForFunction(() => document.body.innerText.includes("3 pages, exactly as downloaded"), { timeout: 30000 });
     assert.equal(await page.$$eval("[role=dialog] canvas", (c) => c.length), 3);
@@ -42,6 +48,11 @@ await withApp(
     await click("View all pages");
     await page.waitForFunction(() => document.querySelectorAll("[role=dialog] canvas").length === 3, { timeout: 30000 });
     assert.equal(exports(), before, "unchanged content must not spend another export");
+    await page.keyboard.press("Escape");
+    await click("Download");
+    await click("Download as PDF");
+    await sleep(300);
+    assert.equal(exports(), before, "downloading the previewed PDF must not spend another export");
   },
 );
 console.log("PASS every exported page can be previewed");

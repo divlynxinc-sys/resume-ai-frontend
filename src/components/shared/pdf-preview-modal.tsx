@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { BlobRateLimitError } from "@/lib/api";
 import { renderResumePdf } from "@/lib/resume-export";
 import { loadPdfjs } from "@/lib/resume-extract";
 
@@ -14,6 +15,13 @@ export function PdfPreviewModal({ html, onClose }: { html: string; onClose: () =
   const [error, setError] = useState("");
   const [pageCount, setPageCount] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  const [retryAt, setRetryAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (retryAt === null) return;
+    const timeout = window.setTimeout(() => setRetryAt(null), Math.max(0, retryAt - Date.now()));
+    return () => window.clearTimeout(timeout);
+  }, [retryAt]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -60,6 +68,7 @@ export function PdfPreviewModal({ html, onClose }: { html: string; onClose: () =
     })().catch((err: unknown) => {
       if (cancelled) return;
       setError(err instanceof Error ? err.message : "Could not create the preview.");
+      setRetryAt(err instanceof BlobRateLimitError ? err.retryAt : null);
       setStatus("error");
     });
     return () => {
@@ -83,7 +92,7 @@ export function PdfPreviewModal({ html, onClose }: { html: string; onClose: () =
         {status === "error" && (
           <div role="alert" className="py-10 text-center text-sm text-[var(--app-fg)]">
             <p>{error}</p>
-            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 rounded-lg bg-[var(--btn-primary-bg)] px-4 py-2 font-medium text-[var(--btn-primary-text)]">
+            <button type="button" disabled={retryAt !== null} onClick={() => setAttempt((n) => n + 1)} className="mt-4 rounded-lg bg-[var(--btn-primary-bg)] px-4 py-2 font-medium text-[var(--btn-primary-text)] disabled:opacity-50">
               Try again
             </button>
           </div>
