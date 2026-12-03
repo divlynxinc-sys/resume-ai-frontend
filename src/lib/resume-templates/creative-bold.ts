@@ -169,7 +169,7 @@ export function creativeBold(data: TemplateInput): string {
             <!-- resume.education[].degree, .field -->
             <span class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</span>
             <!-- resume.education[].endDate -->
-            <span class="edu-year">${formatDate(edu.endDate)}</span>
+            <span class="edu-year">${esc(formatDate(edu.endDate))}</span>
           </div>
           <!-- resume.education[].school, .location -->
           <div class="edu-school">${joinText(', ', edu.school, edu.location)}</div>

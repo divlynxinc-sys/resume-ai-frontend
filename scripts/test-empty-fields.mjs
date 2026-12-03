@@ -41,6 +41,11 @@ try {
   };
 
   for (const slug of SLUGS) {
+    const plainDate = "Term <Spring> & 2025";
+    const html = renderTemplate(slug, resume([], [school({ school: "NUST", endDate: plainDate })]));
+    assert.ok(html.includes("Term &lt;Spring&gt; &amp; 2025"), `${slug}: date must be escaped`);
+    assert.ok(!html.includes(plainDate), `${slug}: date must stay text in generated HTML`);
+
     const bare = await blocks(slug, resume(
       [role({ role: "Intern", company: "NoDates Ltd" }), role({ role: "Solo" }), role({ company: "Nameless Co" }), role({ role: "Remote", location: "Lahore" })],
       [school({ school: "NUST", degree: "BSc" }), school({ school: "LUMS", field: "Physics" }), school({ school: "Only School" }), school({ degree: "MSc" })],

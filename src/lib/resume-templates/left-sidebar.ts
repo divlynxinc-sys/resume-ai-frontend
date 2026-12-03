@@ -130,7 +130,7 @@ export function leftSidebar(data: TemplateInput): string {
               <!-- resume.education[].school -->
               <div class="edu-school">${esc(edu.school)}</div>
               <!-- resume.education[].endDate -->
-              <div class="edu-year">${formatDate(edu.endDate)}</div>
+              <div class="edu-year">${esc(formatDate(edu.endDate))}</div>
             </div>
           `).join('')}
         </div>

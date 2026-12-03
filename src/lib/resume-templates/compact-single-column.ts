@@ -130,7 +130,7 @@ export function compactSingleColumn(data: TemplateInput): string {
             <!-- resume.education[].degree, .field, .school -->
             <span><span class="edu-degree">${esc(degreeText(edu.degree, edu.field))}</span> <span class="edu-school">${afterDash(degreeText(edu.degree, edu.field), joinText(', ', edu.school, edu.location))}</span></span>
             <!-- resume.education[].endDate -->
-            <span class="edu-year">${formatDate(edu.endDate)}</span>
+            <span class="edu-year">${esc(formatDate(edu.endDate))}</span>
           </div>
         </div>
       `).join('')}
