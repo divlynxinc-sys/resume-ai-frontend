@@ -1,39 +1,25 @@
-/**
- * Early-access offer: 40% off all plans, auto-applied at checkout (no code).
- *
- * Display-only — the actual charge is discounted by Polar (backend pre-applies
- * the discount configured via POLAR_DISCOUNT_ID to every checkout). Keep the
- * percent and end date here in sync with the Polar discount, and flip
- * `enabled` to false (or let `endsAt` pass) to retire the offer.
- *
- * Deliberately NOT 50%-off-with-a-code: differentiates us from competitors
- * running coupon-code launch promos. Ours has no code and an honest end date.
- */
-export const LAUNCH_OFFER = {
-  enabled: true,
-  percentOff: 50,
-  endsAt: "2027-01-04T23:59:59Z",
-  label: "Early-access pricing",
-};
+import type { CheckoutOffer } from "@/services/pricing";
 
-export function isLaunchOfferActive(): boolean {
-  return LAUNCH_OFFER.enabled && Date.now() < new Date(LAUNCH_OFFER.endsAt).getTime();
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PREVIEW_KEY = "jobsynk.pricingPreviewStartedAt";
+
+export function pricingPreviewStart(now: number, getStorage: () => Pick<Storage, "getItem" | "setItem">): number {
+  try {
+    const storage = getStorage();
+    const saved = Number(storage.getItem(PREVIEW_KEY));
+    if (Number.isFinite(saved) && saved > 0 && saved <= now) return saved;
+    storage.setItem(PREVIEW_KEY, String(now));
+  } catch {
+    // Use this visit's start when browser storage is unavailable.
+  }
+  return now;
 }
 
-/** Apply the offer to a numeric price (returns the input when inactive). */
-export function launchOfferPrice(price: number): number {
-  if (!isLaunchOfferActive()) return price;
-  return Math.round(price * (1 - LAUNCH_OFFER.percentOff / 100) * 100) / 100;
+export function pricingPreviewRemaining(now: number, start: number): number {
+  return 7 * DAY_MS - Math.max(0, now - start) % (4 * DAY_MS);
 }
 
-/**
- * Apply the offer to a "$14.99"-style display string. Returns the original
- * string untouched when the offer is inactive or the string has no number.
- */
-export function launchOfferPriceLabel(label: string): string {
-  if (!isLaunchOfferActive()) return label;
-  const match = label.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return label;
-  const discounted = launchOfferPrice(parseFloat(match[1]));
-  return label.replace(match[1], discounted.toFixed(2));
+export function currentCheckoutOffer(offer: CheckoutOffer | undefined, now = Date.now()) {
+  return offer && offer.percent_off > 0 && offer.percent_off <= 100 &&
+    (!offer.ends_at || Date.parse(offer.ends_at) > now) ? offer : undefined;
 }

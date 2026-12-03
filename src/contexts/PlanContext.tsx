@@ -9,10 +9,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { settingsService } from "@/services/settings";
-import { pricingService } from "@/services";
+import { pricingService, type PricingCatalog } from "@/services/pricing";
 import { useAuth } from "@/contexts/AuthContext";
-import { LAUNCH_OFFER, isLaunchOfferActive, launchOfferPrice } from "@/lib/launch-offer";
-import { PLAN_PRICES } from "@/lib/plan-prices";
+import { minPaidPlanPrice } from "@/lib/plan-prices";
 
 // Only attempt the Polar self-heal once per browser session, so we don't hit
 // Polar on every navigation for genuinely free users.
@@ -68,6 +67,7 @@ interface PlanContextValue {
   currentPlan: string | null;
   isPaid: boolean;
   isLoading: boolean;
+  pricingCatalog: PricingCatalog | null;
   /** Open the upgrade modal manually (e.g. from a pre-click guard). */
   openUpgradeModal: (reason?: string) => void;
   refresh: () => void;
@@ -82,6 +82,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const [currentPlan, setCurrentPlan] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [pricingCatalog, setPricingCatalog] = useState<PricingCatalog | null>(null);
   const [modalReason, setModalReason] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -91,6 +92,14 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const [usageMessage, setUsageMessage] = useState<string | null>(null);
   const [usageResetsAt, setUsageResetsAt] = useState<string | null>(null);
   const [usageHits, setUsageHits] = useState<Record<string, UsageLimitHit>>(loadUsageHits);
+
+  useEffect(() => {
+    let current = true;
+    pricingService.getCatalog().then((catalog) => {
+      if (current) setPricingCatalog(catalog);
+    }).catch(() => {});
+    return () => { current = false; };
+  }, []);
 
   const fetchPlan = useCallback(() => {
     if (!isAuthenticated) {
@@ -211,12 +220,13 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       currentPlan,
       isPaid: !!currentPlan,
       isLoading,
+      pricingCatalog,
       openUpgradeModal,
       refresh: fetchPlan,
       usageLimitHits,
       dismissUsageLimit,
     }),
-    [currentPlan, isLoading, openUpgradeModal, fetchPlan, usageLimitHits, dismissUsageLimit],
+    [currentPlan, isLoading, pricingCatalog, openUpgradeModal, fetchPlan, usageLimitHits, dismissUsageLimit],
   );
 
   return (
@@ -316,12 +326,6 @@ function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () 
             <span>AI resume optimization, all templates, priority generation</span>
           </li>
         </ul>
-        {isLaunchOfferActive() && (
-          <p className="mt-4 rounded-lg border border-indigo-500/40 bg-indigo-500/10 px-3 py-2 text-sm font-medium">
-            🎉 {LAUNCH_OFFER.label}: {LAUNCH_OFFER.percentOff}% off every plan — applied
-            automatically at checkout, no code needed.
-          </p>
-        )}
         <div className="mt-6 flex justify-end gap-3">
           <button
             onClick={onClose}
@@ -352,18 +356,9 @@ function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () 
 
 // ─── Usage-limit modal ────────────────────────────────────────────────────────────
 
-// Cheapest real plan price, shared by the usage-limit modal and banner
-// ("plans start at $X"). This used to come from GET /pricing/plans, which
-// also returns retired legacy plans (starter/premium/pro) still marked
-// active in the DB -- picking $9.99 (a price nobody could actually pay) as
-// the minimum, while the pricing page's own static list started at $12.99.
-// Read the same static list pricing.tsx renders instead, so the two can't
-// drift apart; reflect the launch offer so upsell copy matches the page.
-const MIN_PLAN_PRICE = launchOfferPrice(Math.min(...Object.values(PLAN_PRICES)));
-
-/** Cheapest paid-plan price. Reflects the launch offer when active. */
 export function useMinPlanPrice(enabled = true): number | null {
-  return enabled ? MIN_PLAN_PRICE : null;
+  const { pricingCatalog } = usePlan();
+  return enabled ? minPaidPlanPrice(pricingCatalog) : null;
 }
 
 /** Turn an ISO `resets_at` into a soft, user-friendly hint (never exact tokens). */

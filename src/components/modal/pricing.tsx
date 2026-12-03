@@ -10,16 +10,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { pricingService } from "@/services";
 import { settingsService } from "@/services/settings";
-import { LAUNCH_OFFER, isLaunchOfferActive, launchOfferPriceLabel } from "@/lib/launch-offer";
-import { PLAN_PRICES } from "@/lib/plan-prices";
+import { currentCheckoutOffer } from "@/lib/launch-offer";
+import { paidPlanPrice, type PaidPlanSlug } from "@/lib/plan-prices";
 import { InterviewCreditsAddon } from "../shared/interview-credits";
 
 type PlanProps = {
   title: string;
   slug: string;
   price: string;
-  /** Pre-discount price, shown struck through next to `price` during the launch offer. */
-  originalPrice?: string;
+  percentOff?: number;
   subtitle?: string;
   blurb?: string;
   button: string;
@@ -37,7 +36,7 @@ function PlanCard({
   title,
   slug,
   price,
-  originalPrice,
+  percentOff,
   subtitle,
   blurb,
   button,
@@ -101,14 +100,6 @@ function PlanCard({
             </p>
           ) : null}
           <div className="mt-5 flex flex-wrap items-baseline gap-1.5">
-            {originalPrice && (
-              <span
-                className="font-display text-2xl font-light tracking-tight line-through"
-                style={{ color: "var(--app-fg-muted)" }}
-              >
-                {originalPrice}
-              </span>
-            )}
             <span
               className="font-display text-4xl sm:text-5xl font-light tracking-tight"
               style={{ color: "var(--app-fg)" }}
@@ -124,6 +115,9 @@ function PlanCard({
               </span>
             ) : null}
           </div>
+          {percentOff && <p className="mt-2 text-sm font-medium text-[var(--accent-text)]">
+            {percentOff}% off at new subscription checkout
+          </p>}
           {trialNote ? (
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
               {trialNote}
@@ -179,8 +173,7 @@ function PlanCard({
 
 type PlanData = {
   title: string;
-  slug: string;
-  price: string;
+  slug: PaidPlanSlug;
   subtitle?: string;
   blurb?: string;
   button: string;
@@ -202,7 +195,6 @@ const defaultPlans: PlanData[] = [
   {
     title: "Weekly",
     slug: "weekly",
-    price: `$${PLAN_PRICES.weekly}`,
     subtitle: "/ week",
     blurb: "One focused week of the full toolkit.",
     button: "Get Weekly",
@@ -212,7 +204,6 @@ const defaultPlans: PlanData[] = [
   {
     title: "Monthly",
     slug: "monthly",
-    price: `$${PLAN_PRICES.monthly}`,
     subtitle: "/ month",
     blurb: "Best for an active job search across many roles.",
     button: "Get Monthly",
@@ -224,7 +215,6 @@ const defaultPlans: PlanData[] = [
   {
     title: "3 months",
     slug: "three_months",
-    price: `$${PLAN_PRICES.three_months}`,
     subtitle: "/ 3 months",
     blurb: "Best value for a longer search — save vs monthly.",
     button: "Get 3 months",
@@ -240,9 +230,8 @@ type PendingSwitch = {
   subtitle?: string;
 };
 
-export function PricingSection({ showPlanActions = true }: { showPlanActions?: boolean } = {}) {
-  const { currentPlan } = usePlan();
-  const [plans, setPlans] = useState<PlanData[]>(defaultPlans);
+export function PricingSection({ showPlanActions = true, showPreview = false }: { showPlanActions?: boolean; showPreview?: boolean } = {}) {
+  const { currentPlan, pricingCatalog } = usePlan();
   const [currentPlanName, setCurrentPlanName] = useState<string | null>(currentPlan);
 
   const [pendingSwitch, setPendingSwitch] = useState<PendingSwitch | null>(null);
@@ -252,28 +241,6 @@ export function PricingSection({ showPlanActions = true }: { showPlanActions?: b
   useEffect(() => {
     setCurrentPlanName(currentPlan);
   }, [currentPlan]);
-
-  // Backend-driven plans use a different schema (credit-based). Until the
-  // backend matches the new time-based plan structure, keep the static
-  // defaults so the landing/pricing pages stay consistent.
-  useEffect(() => {
-    if (false as boolean) {
-      pricingService.listPlans().then((data) => {
-        if (data && data.length > 0) {
-          setPlans(data.map((p) => ({
-            title: p.name,
-            slug: p.slug,
-            price: p.price === 0 ? "Free" : `$${p.price}`,
-            subtitle: `/ ${p.credits} credits`,
-            button: `Get ${p.name}`,
-            features: p.features,
-            highlight: p.is_popular,
-            label: p.is_popular ? "Most Popular" : undefined,
-          })));
-        }
-      }).catch(() => {});
-    }
-  }, []);
 
   // Fetch the user's current plan so we can mark the right card. Only when
   // logged in — anonymous visitors see the regular CTA buttons.
@@ -303,16 +270,9 @@ export function PricingSection({ showPlanActions = true }: { showPlanActions?: b
   const normalizedCurrent = (currentPlanName || "").trim().toLowerCase();
   const hasActiveSubscription = !!normalizedCurrent;
 
-  // Launch offer: show the discounted price with the original struck through.
-  // Polar charges the discounted amount (backend pre-applies POLAR_DISCOUNT_ID).
-  const offerActive = isLaunchOfferActive();
-  const displayPlans = offerActive
-    ? plans.map((p) => ({
-        ...p,
-        price: launchOfferPriceLabel(p.price),
-        originalPrice: p.price,
-      }))
-    : plans.map((p) => ({ ...p, originalPrice: undefined as string | undefined }));
+  const displayPlans = Array.isArray(pricingCatalog?.plans)
+    ? defaultPlans.filter((plan) => pricingCatalog.plans.some((entry) => entry.slug === plan.slug))
+    : defaultPlans;
 
   const handleSwitchRequest = (slug: string, title: string, price: string, subtitle?: string) => {
     setSwitchError(null);
@@ -351,23 +311,17 @@ export function PricingSection({ showPlanActions = true }: { showPlanActions?: b
         <InterviewCreditsAddon />
       </div>
 
-      {offerActive && (
-        <div
-          className="mt-9 inline-flex items-center rounded-full border border-indigo-500/40 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium"
-          style={{ color: "var(--app-fg)" }}
-        >
-          {LAUNCH_OFFER.label}: {LAUNCH_OFFER.percentOff}% off every plan — applied automatically at checkout, no code needed.
-        </div>
-      )}
+      {showPreview && <div className="mt-9"><LaunchOfferBanner showCta={false} /></div>}
 
-      <div className={`${offerActive ? "mt-10" : "mt-12"} grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch max-w-5xl mx-auto`}>
+      <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch max-w-5xl mx-auto">
         {displayPlans.map((plan) => (
           <PlanCard
             key={plan.title}
             title={plan.title}
             slug={plan.slug}
-            price={plan.price}
-            originalPrice={plan.originalPrice}
+            price={`$${paidPlanPrice(plan.slug, pricingCatalog).toFixed(2)}`}
+            percentOff={hasActiveSubscription ? undefined :
+              currentCheckoutOffer(pricingCatalog?.offers?.[plan.slug])?.percent_off}
             subtitle={plan.subtitle}
             blurb={plan.blurb}
             button={plan.button}
@@ -384,7 +338,7 @@ export function PricingSection({ showPlanActions = true }: { showPlanActions?: b
       </div>
 
       <p className="mt-8 text-sm" style={{ color: "var(--app-fg-muted)" }}>
-        No coupon codes, no countdown timers, no "limited spots" — and the free tier stays free.
+        The free tier stays free.
       </p>
 
       {pendingSwitch && createPortal(
@@ -455,7 +409,7 @@ export default function PricingScreen() {
     return (
       <div className="min-h-screen w-full bg-[var(--app-bg)] text-white">
         <SiteNavbar marketingMode />
-        <PricingSection />
+        <PricingSection showPreview />
         <SiteFooter publicOnly />
       </div>
     );
@@ -465,7 +419,7 @@ export default function PricingScreen() {
     <div className="min-h-screen w-full bg-[var(--app-bg)] text-white">
       <SiteNavbar />
       <PageWithSidebar mainClassName="">
-        <PricingSection />
+        <PricingSection showPreview />
       </PageWithSidebar>
     </div>
   );
