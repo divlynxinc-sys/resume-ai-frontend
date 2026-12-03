@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MoreVertical, Pencil, Trash2, Download, FileText, Plus, X } from "lucide-react";
 import SiteNavbar from "../layout/site-navbar";
@@ -86,13 +86,30 @@ function renderResumeCardHtml(resume: ResumeData, templateSlug: string): string 
   }
 }
 
+/** True once the element has come within a screen's edge, so off-screen cards cost nothing. */
+function useNearViewport(ref: RefObject<HTMLElement | null>): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (near || !element) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+    }, { rootMargin: "300px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [near, ref]);
+  return near;
+}
+
 function MiniResumePreview({ id }: { id: string }) {
   const { isPaid } = usePlan();
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const near = useNearViewport(containerRef);
 
   useEffect(() => {
+    if (!near) return;
     let cancelled = false;
     const iframe = iframeRef.current;
     const container = containerRef.current;
@@ -155,7 +172,7 @@ function MiniResumePreview({ id }: { id: string }) {
       cancelled = true;
       resizeObserver.disconnect();
     };
-  }, [id, isPaid]);
+  }, [id, isPaid, near]);
 
   return (
     <div ref={containerRef} className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-white select-none pointer-events-none shadow-[0_1px_3px_rgba(26,26,26,0.08)]">
