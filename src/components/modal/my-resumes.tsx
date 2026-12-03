@@ -330,6 +330,14 @@ function ResumeCard({
   );
 }
 
+const PAGE_SIZE = 50;
+
+const toResumeItem = (r: { id: number; title?: string | null; updated_at: string }) => ({
+  id: String(r.id),
+  title: r.title ?? "Untitled Resume",
+  updatedAt: r.updated_at,
+});
+
 export default function MyResumesScreen() {
   const navigate = useNavigate();
   const { isPaid } = usePlan();
@@ -342,24 +350,55 @@ export default function MyResumesScreen() {
   const [downloadingFormat, setDownloadingFormat] = useState<DownloadFormat | null>(null);
   const [downloadError, setDownloadError] = useState("");
 
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [firstPageFailed, setFirstPageFailed] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+  const [listAttempt, setListAttempt] = useState(0);
+  const query = searchQuery.trim();
+  const activeQuery = useRef(query);
+
+  // Search runs on the server so resumes beyond the first page are found.
   useEffect(() => {
-    setLoading(true);
-    resumeService.list({ limit: 50 })
-      .then((data) => {
-        setResumes(
-          data.items.map((r) => ({
-            id: String(r.id),
-            title: r.title ?? "Untitled Resume",
-            updatedAt: r.updated_at,
-          }))
-        );
-      })
-      .catch((e) => {
-        console.warn("Failed to load resumes from API", e);
-        setResumes([]);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+    let cancelled = false;
+    activeQuery.current = query;
+    const timer = setTimeout(() => {
+      resumeService.list({ limit: PAGE_SIZE, q: query || undefined })
+        .then((data) => {
+          if (cancelled) return;
+          setResumes(data.items.map(toResumeItem));
+          setTotal(data.total);
+          setFirstPageFailed(false);
+          setLoadMoreFailed(false);
+        })
+        .catch(() => {
+          if (!cancelled) setFirstPageFailed(true);
+        })
+        .finally(() => { if (!cancelled) setLoading(false); });
+    }, query ? 300 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, listAttempt]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const data = await resumeService.list({ limit: PAGE_SIZE, offset: resumes.length, q: query || undefined });
+      if (activeQuery.current !== query) return;
+      setResumes((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...data.items.map(toResumeItem).filter((r) => !seen.has(r.id))];
+      });
+      setTotal(data.total);
+      setLoadMoreFailed(false);
+    } catch {
+      if (activeQuery.current === query) setLoadMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleRename = async (id: string, newTitle: string) => {
     setResumes((prev) => prev.map((r) => r.id === id ? { ...r, title: newTitle } : r));
@@ -373,6 +412,7 @@ export default function MyResumesScreen() {
     try {
       await resumeService.delete(Number(id));
       setResumes((prev) => prev.filter((r) => r.id !== id));
+      setTotal((count) => count - 1);
     } catch { /* silently fail */ }
     finally {
       setDeleting(false);
@@ -409,10 +449,7 @@ export default function MyResumesScreen() {
     }
   };
 
-  const hasResumes = resumes.length > 0;
-  const filteredResumes = resumes.filter((r) =>
-    r.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const hasResumes = resumes.length > 0 || query.length > 0;
 
   return (
     <div className="min-h-svh bg-[var(--app-bg)] text-[var(--app-fg)]">
@@ -520,8 +557,8 @@ export default function MyResumesScreen() {
               <div>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-text)]">
                   Resume library
-                  {!loading && hasResumes ? (
-                    <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] tracking-normal text-[var(--accent-text)]">{resumes.length}</span>
+                  {!loading && !firstPageFailed && hasResumes ? (
+                    <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] tracking-normal text-[var(--accent-text)]">{total}</span>
                   ) : null}
                 </div>
                 <h1 className="mt-2 font-display text-4xl font-light tracking-tight text-[var(--app-fg)] md:text-5xl">
@@ -568,11 +605,25 @@ export default function MyResumesScreen() {
                     </div>
                   ))}
                 </div>
+              ) : firstPageFailed ? (
+                <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-6 text-center">
+                  <p role="alert" className="text-sm text-[var(--tone-reject)]">Could not load your resumes.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoading(true);
+                      setListAttempt((attempt) => attempt + 1);
+                    }}
+                    className="mt-4 text-sm text-[var(--accent-text)] hover:text-[var(--accent-hover)]"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : !hasResumes ? (
                 <div className="rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 sm:p-6 grid justify-items-center items-start min-h-[320px]">
                   <EmptyState />
                 </div>
-              ) : filteredResumes.length === 0 ? (
+              ) : resumes.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]">
                   <div className="p-4 rounded-full bg-[var(--app-surface-2)] mb-4">
                     <Search className="size-7 text-[var(--app-fg-soft)]" />
@@ -588,7 +639,7 @@ export default function MyResumesScreen() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {filteredResumes.map((item) => (
+                  {resumes.map((item) => (
                     <ResumeCard
                       key={item.id}
                       item={item}
@@ -600,6 +651,19 @@ export default function MyResumesScreen() {
                       }}
                     />
                   ))}
+                </div>
+              )}
+              {!firstPageFailed && loadMoreFailed && <p role="alert" className="mt-4 text-center text-sm text-[var(--tone-reject)]">Could not load more resumes. Please try again.</p>}
+              {!loading && !firstPageFailed && resumes.length < total && (
+                <div className="mt-8 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="rounded-xl border border-[var(--app-border-strong)] bg-[var(--app-surface)] px-5 py-2.5 text-sm font-medium text-[var(--app-fg)] transition-colors hover:bg-[var(--app-surface-2)] disabled:opacity-60"
+                  >
+                    {loadingMore ? "Loading…" : `Load more (${total - resumes.length} left)`}
+                  </button>
                 </div>
               )}
             </div>
