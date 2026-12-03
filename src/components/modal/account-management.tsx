@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CreditCard, Download, Lock, Mail, Shield, Ticket, Trash2, User } from "lucide-react";
 import SiteNavbar from "../layout/site-navbar";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { useInterviewCredits } from "../shared/interview-credits";
+import DeleteAccountDialog from "../account/delete-account-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -156,8 +157,7 @@ function Modal({
 }
 
 export default function AccountManagementScreen() {
-  const navigate = useNavigate();
-  const { user, logout, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
 
@@ -182,7 +182,6 @@ export default function AccountManagementScreen() {
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   const [exporting, setExporting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const refreshSubscriptionState = () => {
@@ -347,19 +346,6 @@ export default function AccountManagementScreen() {
       showToast("Export failed. Please try again.", "error");
     } finally {
       setExporting(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      await settingsService.deleteAccount();
-      await logout();
-      navigate("/login");
-    } catch {
-      showToast("Delete failed. Please try again.", "error");
-      setDeleting(false);
-      setShowDeleteModal(false);
     }
   };
 
@@ -570,7 +556,6 @@ export default function AccountManagementScreen() {
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(true)}
-                  disabled={deleting}
                   className="inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-500/15 disabled:cursor-not-allowed disabled:opacity-60 dark:text-rose-300"
                 >
                   <Trash2 className="size-4" />
@@ -631,28 +616,7 @@ export default function AccountManagementScreen() {
         </Modal>
       ) : null}
 
-      {showDeleteModal ? (
-        <Modal
-          title="Delete account?"
-          actions={
-            <>
-              <SecondaryButton onClick={() => setShowDeleteModal(false)} disabled={deleting}>
-                Cancel
-              </SecondaryButton>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {deleting ? "Deleting..." : "Delete Account"}
-              </button>
-            </>
-          }
-        >
-          This permanently deletes your account and account data. This action cannot be undone.
-        </Modal>
-      ) : null}
+      {showDeleteModal ? <DeleteAccountDialog onClose={() => setShowDeleteModal(false)} /> : null}
     </div>
   );
 }

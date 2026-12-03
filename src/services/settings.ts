@@ -1,4 +1,4 @@
-import api, { BASE_URL } from "@/lib/api";
+import api, { apiRequest, BASE_URL } from "@/lib/api";
 
 export interface UserPreferences {
   theme: string;
@@ -10,6 +10,9 @@ export interface AccountSummary {
   current_plan: string | null;
   credits_remaining: number;
 }
+
+/** Proof of ownership required to delete an account. */
+export type DeleteAccountProof = { password?: string; google_credential?: string };
 
 export const settingsService = {
   getPreferences: () => api.get<UserPreferences>("/settings/preferences"),
@@ -29,5 +32,6 @@ export const settingsService = {
     return res.blob();
   },
 
-  deleteAccount: () => api.delete<void>("/settings/account"),
+  deleteAccount: (proof: DeleteAccountProof) =>
+    apiRequest<void>("/settings/account", { method: "DELETE", body: JSON.stringify(proof) }),
 };
