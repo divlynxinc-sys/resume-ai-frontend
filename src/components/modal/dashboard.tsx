@@ -273,7 +273,6 @@ function NavItem({
     <button
       onClick={handleClick}
       disabled={comingSoon}
-      aria-disabled={locked || comingSoon || undefined}
       aria-label={collapsed ? label : undefined}
       title={comingSoon ? `${label} - coming soon` : locked ? "Premium AI feature — upgrade to unlock" : undefined}
       className={
