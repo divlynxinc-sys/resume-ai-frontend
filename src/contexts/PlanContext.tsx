@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -267,22 +268,48 @@ export function useRequirePaid() {
 
 // ─── Modal ──────────────────────────────────────────────────────────────────────
 
-function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () => void }) {
+function PlanDialog({ titleId, onClose, children }: { titleId: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const dialog = ref.current;
+    if (!dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
-      onClick={onClose}
-      role="dialog"
+    <dialog
+      ref={ref}
       aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-black/50 p-4 backdrop-blur-[2px] open:flex open:items-center open:justify-center"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const actions = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+        const first = actions.at(0);
+        const last = actions.at(-1);
+        const edge = event.shiftKey ? first : last;
+        if (document.activeElement === edge) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
     >
+      {children}
+    </dialog>
+  );
+}
+
+function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () => void }) {
+  return (
+    <PlanDialog titleId="upgrade-dialog-title" onClose={onClose}>
       <div
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl p-6 text-left"
         style={{
@@ -297,7 +324,7 @@ function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () 
           <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase text-indigo-700 dark:text-indigo-300">
             Pro
           </span>
-          <h3 className="text-lg font-semibold">Unlock AI tailoring</h3>
+          <h3 id="upgrade-dialog-title" className="text-lg font-semibold">Unlock AI tailoring</h3>
         </div>
         <p className="mt-3 text-sm" style={{ color: "var(--app-fg-muted)" }}>
           {reason || "This feature uses our AI engine to tailor your application materials to each job posting. Upgrade to a plan to use it."}
@@ -346,7 +373,7 @@ function UpgradeModal({ reason, onClose }: { reason: string | null; onClose: () 
           </button>
         </div>
       </div>
-    </div>
+    </PlanDialog>
   );
 }
 
@@ -388,24 +415,11 @@ function UsageLimitModal({
   isPaid: boolean;
   onClose: () => void;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const resetHint = formatResetHint(resetsAt);
   const minPrice = useMinPlanPrice(!isPaid);
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-    >
+    <PlanDialog titleId="usage-limit-dialog-title" onClose={onClose}>
       <div
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl p-6 text-left"
         style={{
@@ -416,7 +430,7 @@ function UsageLimitModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-lg font-semibold">
+        <h3 id="usage-limit-dialog-title" className="text-lg font-semibold">
           {isPaid ? "You're going fast! 🚀" : "You've hit your free weekly limit"}
         </h3>
         <p className="mt-3 text-sm" style={{ color: "var(--app-fg-muted)" }}>
@@ -470,6 +484,6 @@ function UsageLimitModal({
           )}
         </div>
       </div>
-    </div>
+    </PlanDialog>
   );
 }
