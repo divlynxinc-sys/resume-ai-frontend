@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { ArrowLeft, Eye, EyeOff, Check, X, Mail } from "lucide-react";
@@ -19,7 +19,7 @@ function BrandBar() {
 
   return (
     <div className="h-16 flex items-center justify-between px-6">
-      <Link to="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
+      <Link to="/" aria-label="Jobsynk AI home" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
         <img
           src={theme === "dark" ? darkBrandIcon : lightBrandIcon}
           alt=""
@@ -103,11 +103,13 @@ function PasswordInput({
   onFocus?: () => void;
 }) {
   const [show, setShow] = useState(false);
+  const id = useId();
   return (
     <div className="space-y-2.5">
-      <label className="text-xs font-medium text-white/70 ml-1">{label}</label>
+      <label htmlFor={id} className="text-xs font-medium text-white/70 ml-1">{label}</label>
       <div className="relative">
         <input
+          id={id}
           type={show ? "text" : "password"}
           name={`signup-${label.toLowerCase().replace(/\s+/g, "-")}`}
           autoComplete="new-password"
@@ -122,7 +124,8 @@ function PasswordInput({
         />
         <button
           type="button"
-          tabIndex={-1}
+          aria-label={`${show ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-controls={id}
           onClick={() => setShow(!show)}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
         >
@@ -275,6 +278,7 @@ function OtpVerification({
                 {otp.map((digit, i) => (
                   <input
                     key={i}
+                    aria-label={`Verification code digit ${i + 1} of ${otp.length}`}
                     ref={(el) => { inputRefs.current[i] = el; }}
                     type="text"
                     inputMode="numeric"
@@ -462,8 +466,9 @@ export default function Signup() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2.5">
-                      <label className="text-xs font-medium text-white/70 ml-1">First Name</label>
+                      <label htmlFor="signup-first-name" className="text-xs font-medium text-white/70 ml-1">First Name</label>
                       <input
+                        id="signup-first-name"
                         type="text"
                         name="signup-first-name"
                         autoComplete="given-name"
@@ -475,8 +480,9 @@ export default function Signup() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <label className="text-xs font-medium text-white/70 ml-1">Last Name</label>
+                      <label htmlFor="signup-last-name" className="text-xs font-medium text-white/70 ml-1">Last Name</label>
                       <input
+                        id="signup-last-name"
                         type="text"
                         name="signup-last-name"
                         autoComplete="family-name"
@@ -490,8 +496,9 @@ export default function Signup() {
                   </div>
 
                   <div className="space-y-2.5">
-                    <label className="text-xs font-medium text-white/70 ml-1">Email address</label>
+                    <label htmlFor="signup-email-address" className="text-xs font-medium text-white/70 ml-1">Email address</label>
                     <input
+                      id="signup-email-address"
                       type="email"
                       name="signup-email-address"
                       autoComplete="off"
@@ -578,7 +585,7 @@ export default function Signup() {
                     />
                   </div>
                   <div className="text-xs text-white/30 text-center px-4 leading-relaxed">
-                    By clicking continue, you agree to our <Link to="/terms" className="underline hover:text-white/50">Terms of Service</Link> and <a href="#" className="underline hover:text-white/50">Privacy Policy</a>.
+                    By clicking continue, you agree to our <Link to="/terms" className="underline hover:text-white/50">Terms of Service</Link> and <Link to="/privacy" className="underline hover:text-white/50">Privacy Policy</Link>.
                   </div>
                 </aside>
               </div>
