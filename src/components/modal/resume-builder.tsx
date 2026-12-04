@@ -8,6 +8,7 @@ import SiteNavbar from "../layout/site-navbar";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { resumeService } from "@/services";
 import { addResumeCreatedNotification } from "@/services/notifications";
+import { uniqueSkills } from "@/lib/resume-skills";
 import { useToast } from "@/contexts/ToastContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { FREE_TEMPLATE_SLUG, isTemplateLockedForFree } from "@/lib/template-access";
@@ -217,7 +218,7 @@ function localToApiSection(tab: TabKey, resume: ResumeData): { section: string; 
         })),
       };
     case "skills":
-      return { section: "skills", body: resume.skills };
+      return { section: "skills", body: uniqueSkills(resume.skills) };
     case "summary":
       return { section: "summary", body: resume.summary };
     case "job":
@@ -551,12 +552,8 @@ function EducationForm({ resume, setResume, errors }: { resume: ResumeData; setR
 function SkillsForm({ resume, setResume }: { resume: ResumeData; setResume: (r: ResumeData) => void }) {
   const [input, setInput] = useState<string>("");
   const addSkill = () => {
-    const newSkills = input
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s && !resume.skills.includes(s));
-    if (!newSkills.length) return;
-    setResume({ ...resume, skills: [...resume.skills, ...newSkills] });
+    if (!input.trim()) return;
+    setResume({ ...resume, skills: uniqueSkills([...resume.skills, ...input.split(",")]) });
     setInput("");
   };
   const removeSkill = (idx: number) => {

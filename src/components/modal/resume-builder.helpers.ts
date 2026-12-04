@@ -5,6 +5,7 @@
  */
 
 import type { ResumeContent } from "@/services/resume";
+import { uniqueSkills } from "@/lib/resume-skills";
 
 export interface Experience {
   role: string;
@@ -184,7 +185,7 @@ export function mapContentToLocal(content: ResumeContent, emptyResume: ResumeDat
   const info = (content.info ?? {}) as Record<string, string>;
   const experiences = (content.experience ?? []) as Record<string, string>[];
   const education = (content.education ?? []) as Record<string, string>[];
-  const skills = (content.skills ?? []) as string[];
+  const skills = uniqueSkills(Array.isArray(content.skills) ? content.skills : []);
   const summary = typeof content.summary === "string" ? content.summary : "";
   const job = (content.job_description ?? {}) as Record<string, string>;
   const custom = (content.custom ?? {}) as Record<string, unknown>;
@@ -387,9 +388,9 @@ export function toTemplateInput(resume: ResumeData): TemplateInput {
           endDate: e.endDate ?? "",
         })),
       skills: resume.skillCategories?.length
-        ? resume.skillCategories
+        ? resume.skillCategories.map((item) => ({ ...item, skills: uniqueSkills(item.skills) }))
         : resume.skills.length
-          ? [{ category: "Skills", skills: resume.skills }]
+          ? [{ category: "Skills", skills: uniqueSkills(resume.skills) }]
           : [],
     },
   };

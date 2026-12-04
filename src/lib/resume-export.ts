@@ -2,6 +2,7 @@ import type { ResumeContent } from "@/services/resume";
 import { renderTemplate, type TemplateInput } from "@/lib/resume-templates";
 import { apiRequestBlob } from "@/lib/api";
 import { FREE_TEMPLATE_SLUG } from "@/lib/template-access";
+import { uniqueSkills } from "@/lib/resume-skills";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -52,11 +53,11 @@ export function resumeContentToTemplateInput(content: ResumeContent, fallbackNam
       const category = record(item);
       return {
         category: text(category.category),
-        skills: textList(category.skills),
+        skills: uniqueSkills(textList(category.skills)),
       };
     })
     .filter((item) => item.category && item.skills.length);
-  const flatSkills = textList(content.skills);
+  const flatSkills = uniqueSkills(textList(content.skills));
   const rawProjects = Array.isArray(custom.projects) ? custom.projects : [];
 
   return {
