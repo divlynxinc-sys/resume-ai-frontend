@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { getSafeRedirectPath, onboardingPath, withNextParam } from "@/lib/navigation";
+import { getPageTitle } from "@/lib/page-title";
 
 // ─── Lazy-load every page ─────────────────────────────────────────────────────
 const LandingPage        = lazy(() => import("./components/modal/landing-page"));
@@ -88,6 +89,11 @@ function RootLayout() {
   // existing upgrade-required/usage-limit-reached event bus); this listener,
   // mounted inside the router, performs the actual client-side navigation.
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const title = getPageTitle(pathname);
+    if (title) document.title = title;
+  }, [pathname]);
   useEffect(() => {
     const onNavigateTo = (e: Event) => {
       const path = (e as CustomEvent<{ path: string }>).detail?.path;
