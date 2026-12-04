@@ -36,7 +36,6 @@ const AiInterviewsPage   = lazy(() => import("./features/ai-interviews/page"));
 const AIChatModal        = lazy(() => import("./components/modal/ai-chat"));
 const MyResumesScreen    = lazy(() => import("./components/modal/my-resumes"));
 const UserDetailsScreen  = lazy(() => import("./components/modal/user-details"));
-const UserProfileScreen  = lazy(() => import("./components/modal/user-profile"));
 const TermsScreen        = lazy(() => import("./components/modal/terms-of-service"));
 const PrivacyScreen      = lazy(() => import("./components/modal/privacy-policy"));
 const HelpCenterScreen   = lazy(() => import("./components/modal/help-center"));
@@ -213,7 +212,7 @@ const router = createBrowserRouter([
       { path: "/ai-chat",           element: <Page><AIChatModal /></Page> },
       { path: "/my-resumes",        element: <Page><MyResumesScreen /></Page> },
       { path: "/user-details",      element: <Page><UserDetailsScreen /></Page> },
-      { path: "/user-profile",      element: <Page><UserProfileScreen /></Page> },
+      { path: "/user-profile",      element: <Navigate to="/account" replace /> },
       { path: "/help-center",       element: <Page><HelpCenterScreen /></Page> },
       { path: "/documentation",     element: <Page><DocumentationScreen /></Page> },
       { path: "/analytics",         element: <Page><AdvancedAnalytics /></Page> },

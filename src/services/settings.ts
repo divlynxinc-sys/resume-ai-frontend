@@ -1,7 +1,7 @@
 import api, { BASE_URL } from "@/lib/api";
 
 export interface UserPreferences {
-  theme: string;
+  dark_mode: boolean;
   email_notifications: boolean;
   two_factor_enabled: boolean;
 }
