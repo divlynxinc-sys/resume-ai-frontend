@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Bot, User, ChevronDown, ChevronUp } from "lucide-react";
 import SiteNavbar from "../layout/site-navbar";
-import junoBot from "../../assets/juno.png";
+import junoBot from "../../assets/juno.webp";
 
 function Card({
   children,

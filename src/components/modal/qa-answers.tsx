@@ -11,7 +11,6 @@ import {
   MessageSquare,
   HelpCircle,
 } from "lucide-react";
-import html2pdf from "html2pdf.js";
 import SiteNavbar from "../layout/site-navbar";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { AppButton } from "@/components/ui/AppButton";
@@ -580,16 +579,20 @@ export default function QAAnswersScreen() {
       padding: "40px 50px",
     } satisfies Partial<CSSStyleDeclaration>);
 
-    html2pdf()
-      .set({
-        margin: [10, 10, 10, 10],
-        filename: `${baseName}.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      })
-      .from(node)
-      .save();
+    import("html2pdf.js")
+      .then(({ default: html2pdf }) =>
+        html2pdf()
+          .set({
+            margin: [10, 10, 10, 10],
+            filename: `${baseName}.pdf`,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          })
+          .from(node)
+          .save()
+      )
+      .catch(() => setError("Could not download the PDF. Please try again."));
   };
 
   return (
