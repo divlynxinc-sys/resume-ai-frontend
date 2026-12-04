@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Mail } from "lucide-react";
@@ -25,9 +25,11 @@ export default function ForgotPasswordScreen() {
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileKey, setTurnstileKey] = useState(0);
+  const requestInFlight = useRef(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (requestInFlight.current) return;
     setError("");
 
     if (!isValidEmail(email)) {
@@ -39,6 +41,7 @@ export default function ForgotPasswordScreen() {
       return;
     }
 
+    requestInFlight.current = true;
     setStatus("loading");
     try {
       await authService.forgotPassword(email.trim().toLowerCase(), turnstileToken);
@@ -46,8 +49,10 @@ export default function ForgotPasswordScreen() {
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Something went wrong. Please try again."));
       setStatus("idle");
+    } finally {
       setTurnstileToken(null);
       setTurnstileKey((key) => key + 1);
+      requestInFlight.current = false;
     }
   };
 
