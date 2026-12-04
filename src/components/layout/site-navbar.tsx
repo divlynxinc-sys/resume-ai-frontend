@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Bell, User2, LogOut, FileText, CheckCircle, Building2, Crown, Menu, Moon, Sun, LayoutGrid, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bell, User2, LogOut, FileText, CheckCircle, Building2, Crown, Menu, Moon, Sun, X } from "lucide-react";
 import lightLogo from "../../assets/Logo-01.png";
 import lightBrandIcon from "../../assets/Logo-03.png";
 import darkLogo from "../../assets/Logo-04.png";
@@ -10,8 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import {
   clearNotifications,
-  getNotifications,
-  getUnreadNotificationCount,
+  getNotificationState,
   markNotificationsRead,
   notificationEvents,
   type AppNotification,
@@ -22,17 +21,10 @@ function notificationIcon(type: AppNotification["type"]) {
   if (type === "resume-draft") {
     return <FileText className="size-4 text-amber-400" />;
   }
-  if (type === "templates-coming-soon") {
-    return <LayoutGrid className="size-4 text-blue-400" />;
-  }
-  if (type === "ai-features-coming-soon") {
-    return <Sparkles className="size-4 text-purple-400" />;
-  }
   return <CheckCircle className="size-4 text-emerald-400" />;
 }
 
 function notificationTime(createdAt: string) {
-  if (createdAt === "always") return "Soon";
   const elapsedMs = Date.now() - new Date(createdAt).getTime();
   if (!Number.isFinite(elapsedMs) || elapsedMs < 60_000) return "Now";
   const minutes = Math.floor(elapsedMs / 60_000);
@@ -89,9 +81,10 @@ export default function SiteNavbar({ marketingMode = false }: { marketingMode?: 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const [notifications, setNotifications] = useState<AppNotification[]>(() => getNotifications());
-  const [notifCount, setNotifCount] = useState(() => getUnreadNotificationCount());
-  const hasClearableNotifications = notifications.some((n) => n.createdAt !== "always");
+  const userId = user?.id;
+  const [notificationSnapshot, setNotificationSnapshot] = useState(() => ({ userId, ...getNotificationState(userId) }));
+  const { items: notifications, unread: notifCount } = notificationSnapshot.userId === userId
+    ? notificationSnapshot : getNotificationState(userId);
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
@@ -114,16 +107,16 @@ export default function SiteNavbar({ marketingMode = false }: { marketingMode?: 
 
   useEffect(() => {
     const refreshNotifications = () => {
-      setNotifications(getNotifications());
-      setNotifCount(getUnreadNotificationCount());
+      setNotificationSnapshot({ userId, ...getNotificationState(userId) });
     };
+    refreshNotifications();
     window.addEventListener(notificationEvents.updated, refreshNotifications);
     window.addEventListener("storage", refreshNotifications);
     return () => {
       window.removeEventListener(notificationEvents.updated, refreshNotifications);
       window.removeEventListener("storage", refreshNotifications);
     };
-  }, []);
+  }, [userId]);
 
   const askLogout = () => {
     setShowLogoutModal(true);
@@ -335,16 +328,16 @@ export default function SiteNavbar({ marketingMode = false }: { marketingMode?: 
                     <button
                       className="text-xs text-white/70 hover:text-white"
                       onClick={() => {
-                        markNotificationsRead();
+                        markNotificationsRead(userId);
                       }}
                     >
                       Mark all read
                     </button>
                     <button
                       className="text-xs text-white/70 hover:text-white disabled:pointer-events-none disabled:opacity-40"
-                      disabled={!hasClearableNotifications}
+                      disabled={!notifications.length}
                       onClick={() => {
-                        clearNotifications();
+                        clearNotifications(userId);
                       }}
                     >
                       Clear

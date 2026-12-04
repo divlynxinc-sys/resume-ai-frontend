@@ -324,28 +324,41 @@ export function resumeDataToPlainText(r: ResumeData): string {
 // --- Per-resume local draft persistence ---------------------------------------
 // Shared by the builder (which writes drafts) and the My Resumes previews (which
 // read them) so the card preview reflects the latest local edits AND the chosen
-// template — keyed by resume id so one resume's edits never leak into another.
-const DRAFT_PREFIX = "resume-draft:";
+// template. Resume IDs are local to an account.
+function draftKey(userId: string, id: number): string {
+  return `jobsynk.resume-draft.v2:${userId}:${id}`;
+}
 
 export interface ResumeDraft {
   resume?: ResumeData;
   templateSlug?: string;
 }
 
-export function readResumeDraft(id: number): ResumeDraft | null {
+export function readResumeDraft(userId: string | undefined, id: number): ResumeDraft | null {
+  if (!userId) return null;
   try {
-    const raw = localStorage.getItem(`${DRAFT_PREFIX}${id}`);
+    const raw = localStorage.getItem(draftKey(userId, id));
     return raw ? (JSON.parse(raw) as ResumeDraft) : null;
   } catch {
     return null;
   }
 }
 
-export function writeResumeDraft(id: number, data: { resume: ResumeData; templateSlug: string }) {
+export function writeResumeDraft(userId: string | undefined, id: number, data: { resume: ResumeData; templateSlug: string }) {
+  if (!userId) return;
   try {
-    localStorage.setItem(`${DRAFT_PREFIX}${id}`, JSON.stringify(data));
+    localStorage.setItem(draftKey(userId, id), JSON.stringify(data));
   } catch {
     /* quota / serialization errors are non-fatal */
+  }
+}
+
+export function removeResumeDraft(userId: string | undefined, id: number) {
+  if (!userId) return;
+  try {
+    localStorage.removeItem(draftKey(userId, id));
+  } catch {
+    // The browser may block local storage.
   }
 }
 

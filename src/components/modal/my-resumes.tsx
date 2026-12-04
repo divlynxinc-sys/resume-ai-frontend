@@ -7,6 +7,7 @@ import noResumeIllustration from "../../assets/no-resume.png";
 import { resumeService, type ResumeContent } from "@/services";
 import { renderTemplate } from "@/lib/resume-templates";
 import { usePlan } from "@/contexts/PlanContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { FREE_TEMPLATE_SLUG, isTemplateLockedForFree } from "@/lib/template-access";
 
 import {
@@ -19,6 +20,7 @@ import {
   mapContentToLocal,
   toTemplateInput,
   readResumeDraft,
+  removeResumeDraft,
   type ResumeData,
 } from "./resume-builder.helpers";
 
@@ -88,6 +90,7 @@ function renderResumeCardHtml(resume: ResumeData, templateSlug: string): string 
 
 function MiniResumePreview({ id }: { id: string }) {
   const { isPaid } = usePlan();
+  const userId = useAuth().user?.id;
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
@@ -133,7 +136,7 @@ function MiniResumePreview({ id }: { id: string }) {
 
     // Prefer the local draft (latest edits + chosen template) so the card matches
     // what the user last saw in the builder; otherwise use the saved server content.
-    const draft = readResumeDraft(Number(id));
+    const draft = readResumeDraft(userId, Number(id));
     const rawSlug = draft?.templateSlug || FREE_TEMPLATE_SLUG;
     const slug = isTemplateLockedForFree(rawSlug, isPaid) ? FREE_TEMPLATE_SLUG : rawSlug;
     if (draft?.resume) {
@@ -155,7 +158,7 @@ function MiniResumePreview({ id }: { id: string }) {
       cancelled = true;
       resizeObserver.disconnect();
     };
-  }, [id, isPaid]);
+  }, [id, isPaid, userId]);
 
   return (
     <div ref={containerRef} className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-white select-none pointer-events-none shadow-[0_1px_3px_rgba(26,26,26,0.08)]">
@@ -331,6 +334,7 @@ function ResumeCard({
 }
 
 export default function MyResumesScreen() {
+  const userId = useAuth().user?.id;
   const navigate = useNavigate();
   const { isPaid } = usePlan();
   const [resumes, setResumes] = useState<ResumeItem[]>([]);
@@ -372,6 +376,7 @@ export default function MyResumesScreen() {
     setDeleting(true);
     try {
       await resumeService.delete(Number(id));
+      removeResumeDraft(userId, Number(id));
       setResumes((prev) => prev.filter((r) => r.id !== id));
     } catch { /* silently fail */ }
     finally {
@@ -390,7 +395,7 @@ export default function MyResumesScreen() {
       if (!resume.content) throw new Error("This resume does not have any content to download.");
 
       const baseName = safeFileName(resume.title || downloadTarget.title);
-      const draftSlug = readResumeDraft(Number(downloadTarget.id))?.templateSlug ?? FREE_TEMPLATE_SLUG;
+      const draftSlug = readResumeDraft(userId, Number(downloadTarget.id))?.templateSlug ?? FREE_TEMPLATE_SLUG;
       const effectiveSlug = isTemplateLockedForFree(draftSlug, isPaid) ? FREE_TEMPLATE_SLUG : draftSlug;
       const html = resumeContentToHtml(resume.content, baseName, effectiveSlug);
 

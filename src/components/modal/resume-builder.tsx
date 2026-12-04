@@ -8,6 +8,7 @@ import SiteNavbar from "../layout/site-navbar";
 import PageWithSidebar from "../layout/page-with-sidebar";
 import { resumeService } from "@/services";
 import { addResumeCreatedNotification } from "@/services/notifications";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { usePlan } from "@/contexts/PlanContext";
 import { FREE_TEMPLATE_SLUG, isTemplateLockedForFree } from "@/lib/template-access";
@@ -1115,7 +1116,12 @@ function ResumePreview({
   );
 }
 
-export default function ResumeBuilderScreen() {
+export default function ResumeBuilder() {
+  const { user } = useAuth();
+  return <ResumeBuilderScreen key={user?.id} userId={user?.id} />;
+}
+
+function ResumeBuilderScreen({ userId }: { userId?: string }) {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
   const initialTemplate = searchParams.get("template") || FREE_TEMPLATE_SLUG;
@@ -1165,7 +1171,7 @@ export default function ResumeBuilderScreen() {
         // Restore any unsaved local edits + the chosen template for this resume so
         // the user sees it "as they left it" (the server only has sections that were
         // explicitly saved via "Save & Next").
-        const draft = readResumeDraft(r.id);
+        const draft = readResumeDraft(userId, r.id);
         if (draft?.resume) setResume(draft.resume);
         if (draft?.templateSlug) setTemplateSlug(draft.templateSlug);
       })
@@ -1182,15 +1188,15 @@ export default function ResumeBuilderScreen() {
     // Persisted AI optimization reports are intentionally not loaded here.
     // The builder now presents the live ATS readiness score only.
     return () => { cancelled = true; };
-  }, [editId, showToast]);
+  }, [editId, showToast, userId]);
 
   // Persist mid-session edits (and the chosen template) per-resume so they survive
   // navigation / refresh and are restored on the next visit.
   useEffect(() => {
     if (resumeId !== null) {
-      writeResumeDraft(resumeId, { resume, templateSlug });
+      writeResumeDraft(userId, resumeId, { resume, templateSlug });
     }
-  }, [resume, templateSlug, resumeId]);
+  }, [resume, templateSlug, resumeId, userId]);
 
   // Sync title to backend when resumeFileName changes
   useEffect(() => {
@@ -1227,7 +1233,7 @@ export default function ResumeBuilderScreen() {
     try {
       const r = await resumeService.create({ title: "New Resume", template_id: null });
       setResumeId(r.id);
-      addResumeCreatedNotification("blank");
+      addResumeCreatedNotification(userId, "blank");
       showToast("Resume created successfully!");
     } catch {
       showToast("Failed to create resume on server.", "error");
@@ -1257,7 +1263,7 @@ export default function ResumeBuilderScreen() {
       setResume(mapContentToLocal(r.content));
       setUploadModalOpen(false);
       setSelectedFile(null);
-      addResumeCreatedNotification("complete");
+      addResumeCreatedNotification(userId, "complete");
       showToast("Resume uploaded and parsed successfully!");
     } catch (err) {
       const msg = (err as Error).message || "Failed to parse resume. Try a different file.";
