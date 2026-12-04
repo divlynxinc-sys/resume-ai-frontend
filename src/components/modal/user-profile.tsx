@@ -68,7 +68,7 @@ export default function UserProfileScreen() {
     try {
       await Promise.all([
         profileService.updateMe({ name }),
-        settingsService.updatePreferences({ theme }),
+        settingsService.updatePreferences({ dark_mode: theme === "dark" }),
       ]);
       setSaveMsg("Saved!");
     } catch {

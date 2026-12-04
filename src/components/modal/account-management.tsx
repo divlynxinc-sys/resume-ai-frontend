@@ -79,10 +79,11 @@ function Field({
   );
 }
 
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function Switch({ checked, disabled, onChange }: { checked: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 rounded-full border transition-colors ${
         checked ? "border-[var(--accent)] bg-[var(--accent)]" : "border-[var(--app-border-strong)] bg-[var(--btn-secondary-bg)]"
@@ -175,6 +176,7 @@ export default function AccountManagementScreen() {
   const interviewCredits = useInterviewCredits();
 
   const [emailNotif, setEmailNotif] = useState(true);
+  const [prefLoading, setPrefLoading] = useState(true);
   const [prefSaving, setPrefSaving] = useState(false);
 
   const [subBusy, setSubBusy] = useState(false);
@@ -203,13 +205,6 @@ export default function AccountManagementScreen() {
 
     refreshSubscriptionState();
 
-    settingsService.getPreferences()
-      .then((prefs) => {
-        if (prefs.theme) setTheme(prefs.theme as "dark" | "light");
-        setEmailNotif(prefs.email_notifications);
-      })
-      .catch(() => {});
-
     const onPlanUpdated = () => refreshSubscriptionState();
     const onFocus = () => refreshSubscriptionState();
     window.addEventListener("plan-updated", onPlanUpdated);
@@ -219,7 +214,26 @@ export default function AccountManagementScreen() {
       window.removeEventListener("plan-updated", onPlanUpdated);
       window.removeEventListener("focus", onFocus);
     };
-  }, [setTheme, user?.email, user?.name]);
+  }, [user?.email, user?.name]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let active = true;
+    setPrefLoading(true);
+    settingsService.getPreferences()
+      .then((prefs) => {
+        if (!active) return;
+        if (typeof prefs.dark_mode === "boolean") setTheme(prefs.dark_mode ? "dark" : "light");
+        if (typeof prefs.email_notifications === "boolean") setEmailNotif(prefs.email_notifications);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setPrefLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [setTheme, user?.id]);
 
   const handleProfileSave = async () => {
     setProfileSaving(true);
@@ -271,7 +285,7 @@ export default function AccountManagementScreen() {
     setPrefSaving(true);
     try {
       await settingsService.updatePreferences({
-        theme,
+        dark_mode: theme === "dark",
         email_notifications: emailNotif,
       });
       showToast("Preferences saved.");
@@ -539,17 +553,17 @@ export default function AccountManagementScreen() {
                     <div className="text-sm font-medium text-[var(--app-fg)]">Dark mode</div>
                     <div className="text-xs text-[var(--app-fg-muted)]">Use the darker app theme.</div>
                   </div>
-                  <Switch checked={theme === "dark"} onChange={(v) => setTheme(v ? "dark" : "light")} />
+                  <Switch checked={theme === "dark"} disabled={prefLoading || prefSaving} onChange={(v) => setTheme(v ? "dark" : "light")} />
                 </div>
                 <div className="flex items-center justify-between gap-4 py-4">
                   <div>
                     <div className="text-sm font-medium text-[var(--app-fg)]">Email notifications</div>
                     <div className="text-xs text-[var(--app-fg-muted)]">Receive product updates and tips.</div>
                   </div>
-                  <Switch checked={emailNotif} onChange={setEmailNotif} />
+                  <Switch checked={emailNotif} disabled={prefLoading || prefSaving} onChange={setEmailNotif} />
                 </div>
                 <div className="pt-1">
-                  <PrimaryButton onClick={handleSavePreferences} disabled={prefSaving}>
+                  <PrimaryButton onClick={handleSavePreferences} disabled={prefLoading || prefSaving}>
                     {prefSaving ? "Saving..." : "Save Preferences"}
                   </PrimaryButton>
                 </div>
