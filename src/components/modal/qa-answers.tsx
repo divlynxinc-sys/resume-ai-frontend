@@ -103,6 +103,7 @@ function ResumePicker({
       {source === "saved" ? (
         <div className="relative">
           <select
+            aria-label="Saved resume"
             value={selectedId ?? ""}
             onChange={(e) => setSelectedId(e.target.value ? Number(e.target.value) : null)}
             disabled={loadingResumes}
@@ -125,6 +126,7 @@ function ResumePicker({
         </div>
       ) : (
         <textarea
+          aria-label="Resume text"
           value={resumeText}
           onChange={(e) => setResumeText(e.target.value)}
           placeholder="Paste your resume here — name, contact info, summary, experience, education, skills…"
@@ -651,6 +653,7 @@ export default function QAAnswersScreen() {
                   ) : (
                     <>
                       <textarea
+                        aria-label="Job description"
                         value={jobDescription}
                         onChange={(e) => { setJobDescription(e.target.value); clearJdImportedNote(); }}
                         placeholder="Paste the full job description — responsibilities, qualifications, all of it."
@@ -664,10 +667,11 @@ export default function QAAnswersScreen() {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--app-fg-muted)]">
+                    <label htmlFor="qa-company" className="text-xs font-medium text-[var(--app-fg-muted)]">
                       Company (optional)
                     </label>
                     <input
+                      id="qa-company"
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder="e.g. Acme Inc."
@@ -675,10 +679,11 @@ export default function QAAnswersScreen() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--app-fg-muted)]">
+                    <label htmlFor="qa-role" className="text-xs font-medium text-[var(--app-fg-muted)]">
                       Role (optional)
                     </label>
                     <input
+                      id="qa-role"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
                       placeholder="e.g. Frontend Engineer"
@@ -692,10 +697,11 @@ export default function QAAnswersScreen() {
                 <ToneSelect tone={tone} setTone={setTone} />
 
                 <div className="space-y-2">
-                  <label className="text-xs font-medium text-[var(--app-fg-muted)]">
+                  <label htmlFor="qa-focus" className="text-xs font-medium text-[var(--app-fg-muted)]">
                     Focus (optional)
                   </label>
                   <input
+                    id="qa-focus"
                     value={focus}
                     onChange={(e) => setFocus(e.target.value)}
                     placeholder="e.g. React, system design, leadership, backend APIs…"
@@ -705,10 +711,11 @@ export default function QAAnswersScreen() {
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="text-sm font-medium text-[var(--app-fg)]">Number of answers</div>
+                    <label htmlFor="qa-question-count" className="text-sm font-medium text-[var(--app-fg)]">Number of answers</label>
                     <div className="text-xs text-[var(--app-fg-soft)]">{questionCount}</div>
                   </div>
                   <input
+                    id="qa-question-count"
                     type="range"
                     min={5}
                     max={15}

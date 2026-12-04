@@ -65,6 +65,7 @@ export function JobDescriptionLinkPanel({
     <div>
       <div className="flex gap-2">
         <input
+          aria-label="Job description URL"
           value={url}
           onChange={(e) => onUrlChange(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onFetch(); } }}
